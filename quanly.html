@@ -221,6 +221,12 @@
         <div class="prog hidden" id="prog"><i></i></div>
       </div>
 
+      <div class="card" style="margin-top:18px" id="cRaDe">
+        <h3 style="margin-top:0">🔗 Lấy ngân hàng từ trang Ra đề THPT</h3>
+        <p class="small muted" style="margin-top:0">Đây là các ngân hàng thầy đã nạp ở trang <a href="rade.html">Ra đề</a> <b>trên máy này</b> (Toán, Vật lí, Hoá học lớp 10–12). Bấm <b>Đưa lên tự học</b> là học sinh thấy môn đó ở trang Tự học: chọn môn, chọn dạng, làm bài, máy chủ chấm và ghi lượt làm như môn Toán. Câu trùng mã được ghi đè nên bấm lại khi thầy bổ sung câu, không bị nhân đôi.</p>
+        <div class="tbl-wrap"><table class="tbl" id="tRaDe"><thead><tr><th>Môn</th><th class="num">Lớp</th><th class="num">Trên máy này</th><th class="num">Trên máy chủ</th><th></th></tr></thead><tbody></tbody></table></div>
+      </div>
+
       <div class="card" style="margin-top:18px">
         <div class="row" style="justify-content:space-between"><h3 style="margin:0">Ngân hàng trên máy chủ</h3><button class="btn sm ghost" id="btnTaiNH">⟳ Tải lại</button></div>
         <div class="tbl-wrap" style="margin-top:12px"><table class="tbl" id="tNH"><thead><tr><th>Môn</th><th class="num">Lớp</th><th class="num">Tổng</th><th class="num">TN</th><th class="num">Đ/S</th><th class="num">TLN</th><th class="num">NB</th><th class="num">TH</th><th class="num">VD</th><th class="num">VDC</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -246,7 +252,7 @@
   }
 
   function moDN() { $("#vQL").classList.add("hidden"); $("#nav").classList.add("hidden"); $("#vDN").classList.remove("hidden"); }
-  function moQL() { $("#vDN").classList.add("hidden"); $("#vQL").classList.remove("hidden"); $("#nav").classList.remove("hidden"); taiLop(); nhacGiaoQuaHan(); taiTB(); taiHeThong(); }
+  function moQL() { $("#vDN").classList.add("hidden"); $("#vQL").classList.remove("hidden"); $("#nav").classList.remove("hidden"); taiLop(); nhacGiaoQuaHan(); taiTB(); taiHeThong(); if (location.hash === "#nh") { const t = $('[data-tab="nh"]'); if (t) t.click(); } }
 
   $("#fDN").onsubmit = async e => {
     e.preventDefault(); const f = e.target; f.querySelector(".loi").textContent = "";
@@ -365,21 +371,22 @@
       ${docDuoc.qs.length ? `<div class="row" style="margin-top:10px"><button class="btn blue" id="btnDay">Đưa ${docDuoc.qs.length} câu lên máy chủ (môn ${esc($("#selMon").value)})</button></div>` : ""}`;
     const b = $("#btnDay"); if (b) b.onclick = () => dayLen(b);
   }
-  async function dayLen(btn) {
-    const mon = $("#selMon").value, all = docDuoc.qs, GOI = 200;
+  async function dayLen(btn, mon = $("#selMon").value, du = docDuoc) {
+    const all = du.qs, GOI = 200;
     const prog = $("#prog"), bar = prog.querySelector("i"); prog.classList.remove("hidden"); bar.style.width = "0";
     let moi = 0, capNhat = 0;
     await cho(btn, async () => {
       try {
         for (let i = 0; i < all.length; i += GOI) {
           const goiCau = all.slice(i, i + GOI).map(q => ({ id: q.id, loai: q.loai, muc: q.muc, lop: q.lop, chuong: q.chuong, bai: q.bai, dangSo: q.dangSo, dkey: q.dkey, de: q.de, pa: q.pa, y: q.y, da: q.da, loigiai: q.loigiai, file: q.file }));
-          const dangGoi = {}; goiCau.forEach(q => { const k = q.lop + "|" + q.dkey; if (docDuoc.dang[k]) dangGoi[k] = docDuoc.dang[k]; });
+          const dangGoi = {}; goiCau.forEach(q => { const k = q.lop + "|" + q.dkey; if (du.dang[k]) dangGoi[k] = du.dang[k]; });
           const r = await goi("gv.napCau", { mon, questions: goiCau, dang: dangGoi });
           moi += r.moi; capNhat += r.capNhat;
           bar.style.width = Math.round(100 * Math.min(all.length, i + GOI) / all.length) + "%";
         }
-        bao(`Đã đưa lên máy chủ: <b>${moi}</b> câu mới, <b>${capNhat}</b> câu cập nhật.`, "green");
-        $("#ketQuaDoc").innerHTML = ""; docDuoc = null; taiNH();
+        bao(`Đã đưa lên máy chủ (môn ${esc(mon)}): <b>${moi}</b> câu mới, <b>${capNhat}</b> câu cập nhật.`, "green");
+        if (du === docDuoc) { $("#ketQuaDoc").innerHTML = ""; docDuoc = null; }
+        taiNH();
       } catch (err) { bao(`Dừng giữa chừng (${moi + capNhat} câu đã lên): ${esc(err.message)}. Thầy bấm nạp lại, câu đã có sẽ được ghi đè, không bị trùng.`, "red"); }
     });
     setTimeout(() => prog.classList.add("hidden"), 1200);
@@ -391,9 +398,32 @@
   $("#inFile").onchange = e => { nhanFile(e.target.files); e.target.value = ""; };
   $("#inDir").onchange = e => { nhanFile(e.target.files); e.target.value = ""; };
 
+  /* ngân hàng THPT trang Ra đề lưu trong IndexedDB của trình duyệt (cùng địa chỉ web nên trang này đọc được) */
+  async function veRaDe(dsMayChu) {
+    let dem = {};
+    try { dem = await NHD.Store.counts(); } catch (e) { dem = {}; }
+    const tren = {}; (dsMayChu || []).forEach(d => tren[d.mon + "|" + d.lop] = d.tong);
+    const ds = Object.keys(dem).map(k => ({ mon: k.slice(0, k.lastIndexOf("|")), lop: +k.slice(k.lastIndexOf("|") + 1), n: dem[k] }))
+      .filter(x => x.n > 0 && x.lop >= 10).sort((a, b) => a.mon.localeCompare(b.mon, "vi") || a.lop - b.lop);
+    $("#tRaDe tbody").innerHTML = ds.length ? ds.map(x => `<tr><td>${esc(x.mon)}</td><td class="num">${x.lop}</td><td class="num"><b>${x.n.toLocaleString("vi-VN")}</b></td>
+      <td class="num">${tren[x.mon + "|" + x.lop] ? tren[x.mon + "|" + x.lop].toLocaleString("vi-VN") : `<span class="muted">chưa có</span>`}</td>
+      <td><button class="btn sm blue" data-rade-mon="${esc(x.mon)}" data-rade-lop="${x.lop}">Đưa lên tự học</button></td></tr>`).join("")
+      : `<tr><td colspan="5" class="muted">Máy này chưa có ngân hàng nào ở trang Ra đề. Thầy mở trang <a href="rade.html">Ra đề</a> trên máy đã nạp ngân hàng (hoặc nạp file .tex ở ô bên trên).</td></tr>`;
+    $$("[data-rade-mon]").forEach(b => b.onclick = async () => {
+      const mon = b.dataset.radeMon, lop = +b.dataset.radeLop;
+      let bk; try { bk = await NHD.Store.load(mon, lop); } catch (e) { return bao("Không đọc được ngân hàng trên máy này: " + esc(e.message), "red"); }
+      const qs = bk.questions.filter(q => q.id && ["TN", "DS", "TLN"].includes(q.loai) && q.dkey);
+      if (!qs.length) return bao(`Ngân hàng ${esc(mon)} ${lop} trên máy này không có câu nào.`, "");
+      if (!confirm(`Đưa ${qs.length} câu ${mon} lớp ${lop} lên máy chủ để học sinh tự học?`)) return;
+      const dang = {}; Object.entries(bk.dang || {}).forEach(([dk, ten]) => dang[lop + "|" + dk] = ten);
+      dayLen(b, mon, { qs, dang });
+    });
+  }
+
   async function taiNH() {
     let ds;
-    try { ds = (await goi("gv.thongKeNH")).nganHang; } catch (e) { return bao(esc(e.message), "red"); }
+    try { ds = (await goi("gv.thongKeNH")).nganHang; } catch (e) { veRaDe([]); return bao(esc(e.message), "red"); }
+    veRaDe(ds);
     $("#tNH tbody").innerHTML = ds.length ? ds.map(d => `<tr><td>${esc(d.mon)}</td><td class="num">${d.lop}</td><td class="num"><b>${d.tong}</b></td>
       ${["TN", "DS", "TLN", "NB", "TH", "VD", "VDC"].map(k => `<td class="num">${d[k] || 0}</td>`).join("")}
       <td><button class="btn sm ghost" data-xoa-mon="${esc(d.mon)}" data-xoa-lop="${d.lop}">Xoá</button></td></tr>`).join("")
