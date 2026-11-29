@@ -47,6 +47,9 @@
 
   /* ---------------- CSS ---------------- */
   const CSS = `
+.li-bai{border-top:1px dashed var(--line);padding:8px 0}.li-bai:first-of-type{border-top:0}
+.li-dau{display:flex;align-items:center;gap:10px;margin-bottom:4px}.li-dau b{color:var(--nm)}.li-dau .btn{margin-left:auto}
+.li-dang{display:flex;align-items:center;gap:10px;padding:6px 0 6px 12px;border-left:3px solid var(--nt)}.li-dang span{flex:1;min-width:0}.li-dang small{display:block;color:var(--muted);font-size:12.5px}
 .tl{display:grid;grid-template-columns:290px 1fr;gap:18px;align-items:start}
 @media (max-width:880px){.tl{grid-template-columns:1fr}.tl-nav{position:static!important;max-height:none!important}}
 .tl-nav{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:var(--sh)}
@@ -185,10 +188,11 @@
     if (!document.getElementById("tlCss")) { const st = document.createElement("style"); st.id = "tlCss"; st.textContent = CSS; document.head.appendChild(st); }
     const S = { lop: LS.get("tl-lop", "12"), k: LS.get("tl-k", ""), iDe: 0, ban: "hs", nguon: "web", moCh: null };
     const mh = /^#([6-9]|1[0-2])\/([bot]\d+|xTS-\d+)$/.exec(decodeURIComponent(location.hash)); if (mh) { S.lop = mh[1]; S.k = mh[2]; }
+    const ml = /^#li(1[0-2])$/.exec(location.hash); if (ml) { S.lop = "li" + ml[1]; S.k = ""; }
     const mt = /^#ts10(?:\/(d\d+|g-[A-Za-z0-9\-\/]+|ghep))?$/.exec(location.hash); if (mt) { S.lop = "ts10"; S.k = mt[1] || ""; }
     const DATA = { web: {}, gv: {}, may: {} };   // web: bản HS đã đăng; gv: bản GV giải mã; may: đề cương đang soạn
     let INDEX = null, laGV = sessionStorage.getItem("tl-gv") === "1";
-    root.innerHTML = `<div class="tl"><aside class="tl-nav"><div class="small muted" style="margin:0 0 3px 2px">THCS</div><div class="tl-lop">${["6", "7", "8", "9"].map(l => `<button data-l="${l}">${l}</button>`).join("")}</div><div class="tl-lop"><button data-l="ts10" style="grid-column:1/-1">🎯 Ôn thi vào 10</button></div><div class="small muted" style="margin:4px 0 3px 2px">THPT</div><div class="tl-lop">${["10", "11", "12"].map(l => `<button data-l="${l}">Lớp ${l}</button>`).join("")}</div><div class="small muted tl-nam"></div><div class="tl-ds"></div>
+    root.innerHTML = `<div class="tl"><aside class="tl-nav"><div class="small muted" style="margin:0 0 3px 2px">THCS</div><div class="tl-lop">${["6", "7", "8", "9"].map(l => `<button data-l="${l}">${l}</button>`).join("")}</div><div class="tl-lop"><button data-l="ts10" style="grid-column:1/-1">🎯 Ôn thi vào 10</button></div><div class="small muted" style="margin:4px 0 3px 2px">THPT</div><div class="tl-lop">${["10", "11", "12"].map(l => `<button data-l="${l}">Lớp ${l}</button>`).join("")}</div><div class="small muted" style="margin:4px 0 3px 2px">⚡ Vật lí THPT · bài tập theo bài</div><div class="tl-lop">${["10", "11", "12"].map(l => `<button data-l="li${l}">Lí ${l}</button>`).join("")}</div><div class="small muted tl-nam"></div><div class="tl-ds"></div>
       <div class="tl-gv"><button class="btn sm ghost" data-a="gv">🔑 Giáo viên</button></div></aside>
       <div><div class="tl-bar"><div class="ban hidden"><button data-b="hs">Bản học sinh</button><button data-b="gv">Bản giáo viên</button></div><select class="nguon hidden" title="Nguồn dữ liệu"><option value="web">Đề cương đã đăng trên web</option><option value="may">Đề cương đang soạn trên máy này</option></select><button class="btn sm ghost" data-a="in">🖨 In</button><button class="btn sm green" data-a="pdf">⬇ Tải PDF</button></div><div id="tlIn"></div></div></div>`;
     const $ = s => root.querySelector(s);
@@ -228,6 +232,7 @@
       root.querySelectorAll(".ban button").forEach(b => b.classList.toggle("on", b.dataset.b === S.ban));
       const out = $("#tlIn");
       if (S.lop === "ts10") { $(".nguon").classList.add("hidden"); return hienTS10(out); }
+      if (/^li1[0-2]$/.test(S.lop)) { $(".nguon").classList.add("hidden"); $(".ban").classList.add("hidden"); return hienLi(out); }
       if (+S.lop <= 9) { $(".nguon").classList.add("hidden"); return hienTHCS(out); }
       if (S.k === "soan") return soan(out);
       let D; try { D = await layDuLieu(); } catch (e) { out.innerHTML = `<div class="card">Không tải được đề cương (${esc(e.message)}).</div>`; return; }
@@ -282,6 +287,48 @@
 
     /* ---------------- Ôn thi vào 10: 50 đề theo khung 7 bài của Sở GD TP.HCM ---------------- */
     const TSS = { D: null, ghep: null, muc: "all" };
+    /* Vật lí THPT: câu hỏi nằm trong ngân hàng trên máy chủ web học sinh (thầy đưa lên từ trang Ra đề).
+       Trang này chỉ liệt kê dạng theo chương, bài (cần em đăng nhập web học sinh); bấm Luyện là mở trang Tự học,
+       máy chủ chấm và ghi lượt làm. Đề, đáp án, lời giải không đưa ra trang này. */
+    async function hienLi(out) {
+      const lop = +S.lop.slice(2), MON = "Vật lí", W = (G.SITE && SITE.webHS) || "";
+      const luyen = dks => W + "tuhoc.html?nh=" + encodeURIComponent(MON + "|" + lop) + "&dang=" + encodeURIComponent(dks.join(","));
+      $(".tl-nam").textContent = ""; $(".tl-ds").innerHTML = "";
+      try { history.replaceState(null, "", "#li" + lop); } catch (e) { }
+      const dau = `<div class="card" style="background:linear-gradient(120deg,#fff4e6,#fff)"><h2 style="margin:0 0 4px">⚡ Vật lí ${lop} · bài tập theo bài</h2><p class="small muted" style="margin:0">Bài tập lấy từ ngân hàng đề của thầy. Em chọn một dạng (hoặc cả bài) rồi bấm <b>Luyện</b>: làm xong máy chấm ngay, có lời giải, câu sai vào sổ lỗi.</p></div>`;
+      const P = G.API && API.phien("hs");
+      if (!P || !P.token) {
+        out.innerHTML = dau + `<div class="card" style="margin-top:12px">Em <a href="${esc(W)}" target="_blank" rel="noopener"><b>đăng nhập web học sinh</b></a> rồi quay lại trang này để xem bài tập Vật lí ${lop}. <br><a class="btn sm blue" style="margin-top:8px" href="${esc(luyen([]))}">Mở Tự học Vật lí ${lop}</a></div>`;
+        return;
+      }
+      out.innerHTML = dau + `<div class="card" style="margin-top:12px"><p class="muted small">⏳ Đang tải danh sách bài tập…</p></div>`;
+      let r;
+      try { r = await P.goi("hs.tuHoc", { mon: MON, lop }, { thuLai: 2 }); }
+      catch (e) {
+        if (S.lop !== "li" + lop) return;
+        if (e.ma === "het-phien") { P.token = null; return hienLi(out); }
+        out.innerHTML = dau + `<div class="card note red" style="margin-top:12px">Không tải được bài tập: ${esc(e.message)}</div>`; return;
+      }
+      if (S.lop !== "li" + lop) return;                                    // em đã bấm sang mục khác trong lúc chờ
+      if (r.mon !== MON || +r.lop !== lop || !(r.dang || []).length) {
+        const co = (r.nganHang || []).filter(x => x.mon === MON).map(x => "Lí " + x.lop);
+        out.innerHTML = dau + `<div class="card" style="margin-top:12px">Thầy chưa đưa ngân hàng Vật lí ${lop} lên.${co.length ? ` Hiện đã có: <b>${co.join(", ")}</b>.` : ""}</div>`; return;
+      }
+      const ch = {};
+      r.dang.forEach(d => { const c = ch[d.chuong] = ch[d.chuong] || {}; (c[d.bai] = c[d.bai] || []).push(d); });
+      const ks = Object.keys(ch).map(Number).sort((a, b) => a - b);
+      const phan = d => d.lam ? ` · em đúng ${d.dung}/${d.lam}` : "";
+      out.innerHTML = dau + ks.map((c, i) => { const m = MAU[i % MAU.length];
+        return `<div class="card tl-li" id="li-c${c}" style="margin-top:12px;--nm:${m[0]};--nt:${m[1]}"><h3 style="margin:0 0 8px;color:var(--nm)">Chương ${LAMA[c] || c}</h3>` +
+          Object.keys(ch[c]).map(Number).sort((a, b) => a - b).map(b => { const ds = ch[c][b];
+            return `<div class="li-bai"><div class="li-dau"><b>Bài ${b}</b><span class="small muted">${ds.reduce((t, d) => t + d.n, 0)} câu</span><a class="btn sm ghost" href="${esc(luyen(ds.map(d => d.dkey)))}">Luyện cả bài</a></div>` +
+              ds.map(d => `<div class="li-dang"><span>${esc(d.ten || d.dkey)}<small>${d.n} câu${phan(d)}</small></span><a class="btn sm blue" href="${esc(luyen([d.dkey]))}">Luyện</a></div>`).join("") + `</div>`;
+          }).join("") + `</div>`;
+      }).join("");
+      $(".tl-ds").innerHTML = ks.map((c, i) => { const m = MAU[i % MAU.length]; return `<div class="tl-ch" style="--nm:${m[0]};--nt:${m[1]}"><button data-li="${c}"><b>${LAMA[c] || c}</b><span>Chương ${c} · ${Object.keys(ch[c]).length} bài</span></button></div>`; }).join("");
+      root.querySelectorAll("[data-li]").forEach(b => b.onclick = () => { const el = out.querySelector("#li-c" + b.dataset.li); if (el) el.scrollIntoView({ behavior: "smooth" }); });
+    }
+
     async function hienTS10(out) {
       if (!G.TS10) { out.innerHTML = `<div class="card">Thiếu assets/ts10.js.</div>`; return; }
       try { if (!TSS.D) TSS.D = await TS10.nap(); } catch (e) { out.innerHTML = `<div class="card">Chưa có bộ đề ôn thi vào 10 trên web (data/ts10/hs.json).</div>`; return; }
