@@ -1,8 +1,9 @@
 /* sw.js — chạy ngoại tuyến (offline) và mở nhanh khi đã cài vào Màn hình chính.
    Nguyên tắc: trang HTML luôn thử lấy bản mới trước (để sửa đổi của thầy hiện ra ngay),
-   các file tĩnh (js, css, font, hình) dùng bản đã lưu rồi âm thầm cập nhật.
+   file mã (js, css, json) cũng lấy bản mới trước, mất mạng mới dùng bản lưu;
+   font, hình dùng bản đã lưu rồi âm thầm cập nhật.
    Không bao giờ lưu đệm gói ngân hàng (.hcth) để khỏi chiếm dung lượng. */
-const V = "hcth-v24";
+const V = "hcth-v26";
 const SHELL = [
   "./", "./index.html", "./rade.html", "./cham.html", "./phieu.html", "./phantich.html",
   "./tren-lop.html", "./luyentap.html", "./lophoc.html", "./tailieu.html", "./rade-thcs.html", "./mophong.html", "./dapan.html", "./khbd.html", "./beamer.html", "./trochoi.html", "./hs.html",
@@ -50,6 +51,13 @@ self.addEventListener("fetch", e => {
     e.respondWith((async () => {
       try { const r = await fetch(req); const c = await caches.open(V); c.put(req, r.clone()); return r; }
       catch (err) { return (await caches.match(req)) || (await caches.match("./index.html")) || Response.error(); }
+    })());
+    return;
+  }
+  if (/\.(js|css|json|webmanifest)$/.test(url.pathname)) {   // mã chương trình: luôn lấy bản mới trên mạng, mất mạng mới dùng bản lưu
+    e.respondWith((async () => {
+      try { const r = await fetch(req, { cache: "no-cache" }); if (r && r.ok) { const c = await caches.open(V); c.put(req, r.clone()); } return r; }
+      catch (err) { return (await caches.match(req)) || (await caches.match(req, { ignoreSearch: true })) || Response.error(); }
     })());
     return;
   }

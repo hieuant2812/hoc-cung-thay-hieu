@@ -65,7 +65,7 @@
     } else bank = await Store.load(st.mon, st.lop);
     idx = Gen.buildIndex(bank.questions, bank.dang);
     M = LS.get(key("mt"), {}); scope = LS.get(key("sc"), null) || [...new Set(idx.list.map(d => d.chuong))];
-    const ct = LS.get(key("ct"), null) || Gen.cauTrucChuan(st.mon);
+    let ct = LS.get(key("ct"), null); if (!ct || !(ct.TN + ct.DS + ct.TLN)) ct = Gen.cauTrucChuan(st.mon);
     $("cTN").value = ct.TN; $("cDS").value = ct.DS; $("cTLN").value = ct.TLN;
     $("iMon").value = LS.get(key("imon"), (MON.find(x => x[0] === st.mon) || MON[0])[4]);
     drawBank(); drawScope(); drawPct(); drawTpl(); drawMatrix();
@@ -163,7 +163,10 @@
   $("btnSuggest").onclick = () => {
     const sc = idx.list.filter(d => scope.includes(d.chuong)).map(d => d.dkey);
     if (!sc.length) { toast("Hãy chọn ít nhất một chương"); return; }
-    const r = Gen.suggest(idx, sc, ct(), pct(), Date.now());
+    let c = ct();
+    if (!(c.TN + c.DS + c.TLN)) { c = Gen.cauTrucChuan(st.mon); $("cTN").value = c.TN; $("cDS").value = c.DS; $("cTLN").value = c.TLN; drawCtNote(); toast(`Số câu các phần đang bằng 0 — đã đặt lại cấu trúc chuẩn ${c.TN}–${c.DS}–${c.TLN}.`, 3500); }
+    if (!Object.values(pct()).some(x => x > 0)) { toast("Tỉ lệ mức độ đang bằng 0 hết — thầy nhập lại (ví dụ 40–30–20–10)", 4000); return; }
+    const r = Gen.suggest(idx, sc, c, pct(), Date.now());
     M = r.M; saveM(); drawMatrix();
     if (r.short.length) toast("Ngân hàng không đủ câu cho " + r.short.length + " vị trí — thầy kiểm tra lại số câu", 4000); else toast("Đã gợi ý ma trận. Thầy chỉnh lại số câu tuỳ ý.");
   };
