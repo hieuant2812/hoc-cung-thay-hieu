@@ -59,19 +59,13 @@
     const parts = s.split(/(\$[^$]*\$)/);
     return parts.map(p => {
       if (p.length > 1 && p[0] === "$" && p[p.length - 1] === "$") {
-        let m = p.slice(1, -1).replace(/[\u2000-\u200b\u00a0]/g, " ").trim().replace(/\\\\(?=[a-zA-Z])/g, "\\").replace(/(^|[^\\])%/g, "$1\\%").replace(/(^|[^\\])#/g, "$1\\#");
+        let m = p.slice(1, -1).trim().replace(/\\\\(?=[a-zA-Z])/g, "\\").replace(/(^|[^\\])%/g, "$1\\%").replace(/(^|[^\\])#/g, "$1\\#");
         if (!m) return "";
         m = m.replace(/[⇒⇔⟹⟺→≤≥≠∈∉⊂∩∪∅∞παβΔδ°×≈±∀∃⊥∥φθλσμΩω−⋅·ℝℕℤℚ∖⊆∠△εγ∘]/g, c => (UNI[c] ? UNI[c] + " " : c));
-        if (!mathOK(m)) { const m2 = bocChu(m); if (m2 !== m && mathOK(m2)) m = m2; }   // chữ Việt trong công thức → \text{…}
         return mathOK(m) ? "$" + m + "$" : thuong(m.replace(/\\[a-zA-Z]+/g, x => x.slice(1) + " ").replace(/[{}^_]/g, ""));
       }
       return thuong(p.replace(/\$/g, ""));
     }).join("");
-  }
-  /* bọc chữ tiếng Việt lẫn trong công thức vào \text{…}: "\right)và\left(" → "\right)\text{ và }\left(", "y_{CĐ}" → "y_{\text{CĐ}}" */
-  function bocChu(m) {
-    if (/\\text\{/.test(m)) return m;
-    return m.replace(/(?<!\\[a-zA-Z]*)[A-Za-zÀ-ỹĐđ]*[À-ỹĐđ][A-Za-zÀ-ỹĐđ]*/g, w => /^[a-zà-ỹđ]{2,}$/.test(w) ? "\\text{ " + w + " }" : "\\text{" + w + "}");
   }
   function thuong(p) {
     let out = "";
@@ -81,7 +75,7 @@
       else if (c === "\\") out += "\\textbackslash{}";
       else if (c === "~") out += "\\textasciitilde{}";
       else if (c === "^") out += "\\textasciicircum{}";
-      else if (c === "\n" || /[\u2000-\u200b\u00a0]/.test(c)) out += " ";
+      else if (c === "\n") out += " ";
       else if (/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(c)) out += "";
       else out += c;
     }
@@ -158,15 +152,13 @@
     const K = ((G.KHBDGOC || {})[o.lop] || {})[o.bai];
     const tiet = K && K.tiet && K.tiet.length ? tuKHBD(K) : tuBaiHoc(B, o);
     const mt = (K && K.kt && K.kt.length) ? K.kt : (B.yc || []);
-    const hinh = ((G.HINH || {})[String(o.lop)] || {})[o.bai] || [];   // chuyên đề tra G.HINH.CD10…, không lẫn sang bài SGK cùng số
-    return { B, C, K, tiet, mt, hinh, nguon: K ? "khbd" : "baihoc" };
+    const hinh = ((G.HINH || {})[String(o.lop).replace("CD", "")] || {})[o.bai] || [];
+    return { B, C, K, tiet, mt, hinh: String(o.lop).startsWith("CD") ? [] : hinh, nguon: K ? "khbd" : "baihoc" };
   }
 
   /* ================================================================ dựng danh sách slide trừu tượng */
   const dai = arr => arr.reduce((a, t) => a + String(t).replace(/\$[^$]*\$/g, m => " ".repeat(Math.ceil(m.length * .55))).length + 18 + 40 * Math.min(3, (String(t).match(/\\dfrac|\\displaystyle|\\int|\\sum|\\lim/g) || []).length), 0);
-  let HE = 1, CHU_TO = false;   // chế độ "chữ to cho lớp đông": ít dòng mỗi slide, không thu nhỏ chữ
   function chia(items, max) {
-    max = max * HE;
     const out = []; let cur = [], n = 0;
     items.forEach(t => {
       const l = dai([t]);
@@ -178,7 +170,6 @@
   }
 
   function dsSlide(o) {
-    CHU_TO = !!o.chuTo; HE = CHU_TO ? 0.72 : 1;
     const M = moHinh(o); const { B, C } = M;
     const S = [];
     const tenBai = `Bài ${o.bai}: ${C.tenBai || (M.K && M.K.ten) || ""}`;
@@ -278,7 +269,7 @@
 % Nội dung bám sát kế hoạch bài dạy: mỗi hoạt động đủ 4 bước
 % Phối màu: ${bo.ten}
 % ================================================================
-\\documentclass[aspectratio=${o.tiLe || "169"},${o.chuTo ? 14 : (o.coChu || 12)}pt,xcolor={dvipsnames}]{beamer}
+\\documentclass[aspectratio=${o.tiLe || "169"},${o.coChu || 12}pt,xcolor={dvipsnames}]{beamer}
 \\usepackage{fontspec}
 \\usepackage{amsmath,amssymb}
 \\usepackage{tikz}
@@ -343,7 +334,7 @@
 `;
   }
 
-  const coChu = items => { if (CHU_TO) return ""; const n = dai(items); return n > 470 ? "\\footnotesize" : n > 300 ? "\\small" : ""; };
+  const coChu = items => { const n = dai(items); return n > 470 ? "\\footnotesize" : n > 300 ? "\\small" : ""; };
   function khoiTex(k) {
     const nhom = (items, hien, kieu, mau) => {
       const fs = coChu(items);
@@ -389,7 +380,7 @@ ${HinhVe.tikz(Object.assign({}, s.hinh.h, { w: Math.min(s.hinh.h.w || 5, 5.4), h
       case "bia": return `\\begin{frame}[plain]
 \\begin{center}
 \\begin{tikzpicture}\\foreach \\c/\\x in {phanvang/0,phanngoc/1.35,phancam/2.7,phantim/4.05,phanluc/5.4}{\\fill[\\c] (\\x,0) rectangle ++(1.2,0.12);}\\end{tikzpicture}\\\\[1em]
-${o.truong ? `{\\color{phanngoc}\\large ${tex(o.truong)}}\\\\[1.3em]` : "\\mbox{}\\\\[0.6em]"}
+{\\color{phanngoc}\\large ${tex(o.truong || "")}}\\\\[1.3em]
 {\\color{phanvang}\\LARGE\\bfseries ${tex(s.tenBai.toUpperCase())}}\\\\[0.6em]
 {\\color{chuphan}\\large ${tex(s.chuong)}}\\\\[1.5em]
 {\\color{phanluc}\\normalsize Giáo viên: ${tex(o.gv || "")}}\\\\[0.3em]
@@ -457,7 +448,6 @@ ${ngan ? `\\begin{columns}[T]\\begin{column}{0.48\\textwidth}${pa[0]}\\\\[0.4em]
     s += `\\title{${tex(S[0].tenBai)}}\n\\author{${tex(oo.gv || "")}}\n\\date{}\n\n\\begin{document}\n\n`;
     S.forEach(x => { s += slideTex(x, oo); });
     s += `\\end{document}\n`;
-    if (oo.chuTo) { const i = s.indexOf("\\begin{document}"); s = s.slice(0, i) + s.slice(i).replace(/\{\\small\\begin\{itemize\}/g, "{\\begin{itemize}").replace(/\\end\{hopmau\}\{\\color\{phanngoc\}\\footnotesize /g, "\\end{hopmau}{\\color{phanngoc}").replace(/(\{Mục tiêu\})\\small /g, "$1"); }
     return s;
   }
 
@@ -466,13 +456,15 @@ ${ngan ? `\\begin{columns}[T]\\begin{column}{0.48\\textwidth}${pa[0]}\\\\[0.4em]
   function xemTruoc(o) {
     const T = s => (G.NHD && NHD.texToHtml) ? NHD.texToHtml(s) : esc(s);
     const S = dsSlide(o);
-    const ds = (items, kieu, mau, tatCa) => { let so = 0; return `<ul class="${kieu === "so" ? "buoc" : ""}${tatCa ? " tatca" : ""}">${items.map((t, i) => {
-      if (/:\s*$/.test(t) && t.length < 90) return `<li class="tm">${T(t)}</li>`;
-      if (kieu === "so") return `<li><span class="n" style="background:${MAU_CSS[mau] || "var(--hong)"}">${++so}</span><span>${T(t)}</span></li>`;
-      return `<li>${T(t)}</li>`;
+    /* data-b = bước (1,2,3…) mà mục đó xuất hiện — cùng quy tắc với \\item<i+1-> / \\onslide<2-> trong bản TeX; không có data-b = hiện ngay */
+    const ds = (items, kieu, mau, hienDan, lech) => { let so = 0; const db = i => hienDan ? ` data-b="${i + 1 + (lech || 0)}"` : ""; return `<ul class="${kieu === "so" ? "buoc" : ""}">${items.map((t, i) => {
+      if (/:\s*$/.test(t) && t.length < 90) return `<li class="tm"${db(i)}>${T(t)}</li>`;
+      if (kieu === "so") return `<li${db(i)}><span class="n" style="background:${MAU_CSS[mau] || "var(--hong)"}">${++so}</span><span>${T(t)}</span></li>`;
+      return `<li${db(i)}>${T(t)}</li>`;
     }).join("")}</ul>`; };
-    const khoi = k => k.t === "ds" ? ds(k.items, "", "", k.hien) : k.t === "buoc" ? ds(k.items, "so", k.mau, k.hien)
-      : k.t === "hop" ? `<div class="blk" style="--sac:${MAU_CSS[k.mau]}"><b>${esc(k.ten)}</b>${ds(k.items, "", "", k.hien !== false)}</div>` : "";
+    const nBuoc = k => (k.t === "buoc" || (k.t === "ds" && !k.hien) || (k.t === "hop" && k.hien === false)) ? k.items.length : 0;
+    const khoi = k => k.t === "ds" ? ds(k.items, undefined, undefined, !k.hien) : k.t === "buoc" ? ds(k.items, "so", k.mau, true)
+      : k.t === "hop" ? `<div class="blk" style="--sac:${MAU_CSS[k.mau]}"><b>${esc(k.ten)}</b>${ds(k.items, undefined, undefined, k.hien === false)}</div>` : "";
     const dau = s => `<div class="dau">${s.buoc ? `<span class="nb" style="background:${MAU_CSS[SAC_BUOC[s.buoc]]}">Bước ${s.buoc}</span>` : ""}${s.nhan ? `<span class="nh">${esc(s.nhan)}</span>` : ""}<h3>${esc(s.tieu)}</h3>${s.phu ? `<div class="phu">${T(s.phu)}</div>` : ""}</div>`;
     return S.map(s => {
       const sac = MAU_CSS[s.sac] || "var(--vang)";
@@ -481,12 +473,12 @@ ${ngan ? `\\begin{columns}[T]\\begin{column}{0.48\\textwidth}${pa[0]}\\\\[0.4em]
         case "bia": h = `<div class="sl tt"><div class="truong">${esc(o.truong || "")}</div><h2>${esc(s.tenBai)}</h2><div class="ch">${esc(s.chuong)}</div><div class="gv">Giáo viên: ${esc(o.gv || "")}</div>`; break;
         case "tiet": h = `<div class="sl tiet" style="--sac:var(--xanh)"><div class="lon">TIẾT ${s.so}</div>${s.ppct ? `<div class="pp">${esc(s.ppct)}</div>` : ""}<div class="tt2">${T(s.ten || "")}</div><ul>${s.ds.map(t => `<li>${T(t)}</li>`).join("")}</ul>`; break;
         case "hd": h = `<div class="sl hdbia" style="--sac:${sac}"><div class="lon">HOẠT ĐỘNG ${esc(s.so)}</div><div class="loai">${esc((s.loai || "").toUpperCase())}</div><div class="tt2">${T(s.ten || "")}</div>${s.phut ? `<div class="pp">Thời gian: ${s.phut} phút</div>` : ""}${s.mt ? `<div class="blk"><b>Mục tiêu</b><p>${T(s.mt)}</p></div>` : ""}`; break;
-        case "vd": h = `<div class="sl" style="--sac:${sac}">${dau(s)}<div class="blk"><b>Đề bài</b><p>${T(s.de)}</p></div><p><b style="color:${sac}">Lời giải</b></p>${ds(s.g, "so", s.sac)}`; break;
-        case "cau": h = `<div class="sl" style="--sac:${sac}">${dau(s)}<p>${T(s.q.de)}</p><ul class="pa">${(s.q.pa || []).map((p, i) => `<li><b>${"ABCD"[i]}.</b> ${T(p)}</li>`).join("")}</ul><p style="color:${sac}"><b>Đáp án: ${esc(s.q.dapan || "A")}</b></p>`; break;
+        case "vd": h = `<div class="sl" style="--sac:${sac}">${dau(s)}<div class="blk"><b>Đề bài</b><p>${T(s.de)}</p></div><p data-b="2"><b style="color:${sac}">Lời giải</b></p>${ds(s.g, "so", s.sac, true, 1)}`; break;
+        case "cau": h = `<div class="sl" style="--sac:${sac}">${dau(s)}<p>${T(s.q.de)}</p><ul class="pa">${(s.q.pa || []).map((p, i) => `<li><b>${"ABCD"[i]}.</b> ${T(p)}</li>`).join("")}</ul><p data-b="2" style="color:${sac}"><b>Đáp án: ${esc(s.q.dapan || "A")}</b></p>`; break;
         case "hinh": h = `<div class="sl" style="--sac:${sac}">${dau(s)}<div class="hinh to">${HinhVe.svg(s.hinh.h)}<div class="cap">${T(s.hinh.ten || "")}</div></div>`; break;
         default: {
           const than = s.khoi.map(khoi).join("");
-          h = `<div class="sl" style="--sac:${sac}">${dau(s)}${s.hinh ? `<div class="cot"><div>${than}</div><div class="hinh">${HinhVe.svg(s.hinh.h)}<div class="cap">${T(s.hinh.ten || "")}</div></div></div>` : than}${s.cam ? `<p class="cam">Cảm ơn các em — hẹn gặp lại ở bài sau!</p>` : ""}`;
+          h = `<div class="sl" style="--sac:${sac}">${dau(s)}${s.hinh ? `<div class="cot"><div>${than}</div><div class="hinh">${HinhVe.svg(s.hinh.h)}<div class="cap">${T(s.hinh.ten || "")}</div></div></div>` : than}${s.cam ? `<p class="cam" data-b="${Math.max(0, ...s.khoi.map(nBuoc)) + 1}">Cảm ơn các em — hẹn gặp lại ở bài sau!</p>` : ""}`;
         }
       }
       return h + `<div class="vach"></div></div>`;

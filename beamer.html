@@ -66,8 +66,31 @@
 .sl .blk{border-left:6px solid var(--sac,var(--vang))}.sl .blk>b{color:var(--sac,var(--vang))}
 .sl li{font-size:17px;margin:6px 0}.sl p{font-size:17px}
 .thongke{font-size:13px;margin-top:8px}
-#prev.to .sl li,#prev.to .sl p{font-size:22px}#prev.to .sl .dau h3{font-size:26px}
-#prev .sl{cursor:zoom-in}
+
+/* ===== phóng chữ + chiếu toàn màn hình ===== */
+.sl>*:not(.slno):not(.vach):not(.tag):not(.bmfs){zoom:var(--k,1)}
+.slides[data-big="1"] .sl{aspect-ratio:auto;min-height:340px;overflow:visible;padding-bottom:34px}
+.bmtool{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #dfe6f2;border-radius:12px;padding:8px 12px;margin-bottom:12px;box-shadow:0 2px 8px rgba(20,30,50,.08)}
+.bmtool button{border:0;border-radius:9px;background:#eef2fb;color:#1d2742;font:700 15px var(--font-b);padding:7px 13px;cursor:pointer}
+.bmtool button:hover{background:#dfe7fa}.bmtool button.go{background:#ff7a59;color:#fff}
+.bmtool .kv{min-width:54px;text-align:center;font-weight:800}
+.bmfs{position:absolute;right:46px;bottom:5px;border:0;border-radius:8px;background:rgba(255,255,255,.18);color:var(--chu);font:700 13px var(--font-b);padding:3px 9px;cursor:pointer;z-index:3}
+.bmfs:hover{background:rgba(255,255,255,.35)}
+#bmShow{position:fixed;inset:0;z-index:1000;background:#000;display:none;flex-direction:column}
+#bmShow.on{display:flex}
+#bmShow .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;background:#1d2742;color:#fff}
+#bmShow .bar button{background:#2c3a60;color:#fff;border:0;border-radius:10px;padding:8px 13px;font:700 16px var(--font-b);cursor:pointer}
+#bmShow .bar button:hover{background:#3c4c78}#bmShow .bar button.hl{background:#ff7a59}
+#bmShow .bar .num{font:800 17px var(--font-b);min-width:78px;text-align:center}
+#bmShow .bar .kv{font:700 15px var(--font-b);min-width:58px;text-align:center}
+#bmShow .bar label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+#bmShow .bar .sp{flex:1}
+#bmShow .stage{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0}
+#bmShow .fit{position:relative;flex:none}
+#bmShow .sl.present{position:absolute;left:0;top:0;transform-origin:top left;border-radius:0;box-shadow:none;margin:0;overflow:hidden;aspect-ratio:auto;cursor:pointer}
+.present [data-b]{transition:opacity .3s}
+#bmShow .sl.present [data-b].off{opacity:0;pointer-events:none}
+#bmShow .hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:#9aa6c4;font-size:13px;pointer-events:none}
 </style>
 </head>
 <body data-page="beamer">
@@ -94,7 +117,6 @@
           <div><label class="f">Tỉ lệ</label><select id="tiLe"><option value="169">16:9</option><option value="43">4:3</option></select></div>
           <div><label class="f">Cỡ chữ</label><select id="coChu"><option>11</option><option selected>12</option><option>14</option></select></div>
         </div>
-        <label class="chk" style="margin-top:8px"><input type="checkbox" id="cChuTo"> <span><b>Chữ to cho lớp đông</b> — 14pt, không thu nhỏ chữ, ít dòng mỗi slide</span></label>
         <label class="f">Phông chữ (máy phải có)</label><input id="font" value="Times New Roman">
         <label class="f">Nội dung slide</label>
         <label class="chk"><input type="checkbox" id="cMucTieu" checked> Slide mục tiêu bài học</label>
@@ -107,8 +129,6 @@
         <hr style="border:0;border-top:1px solid #eef1f7;margin:12px 0">
         <div class="two"><input id="truong" placeholder="Trường"><input id="gv" placeholder="Giáo viên"></div>
         <p class="small muted" style="margin:6px 0 0">Chân trang slide: <span id="ctPrev"></span></p>
-        <button class="btn green" id="btnChieu" style="width:100%;margin-top:12px;font-size:17px">▶ Trình chiếu ngay trên web</button>
-        <p class="small muted" style="margin:4px 0 0">Không cần biên dịch. Chạm đúp một slide bên phải để chiếu từ slide đó. Phím ← → hoặc chạm hai bên màn hình để chuyển; <b>B</b> bật bút ghi bảng.</p>
         <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn coral" id="btnTex">⬇ Tải file .tex</button>
           <button class="btn ghost sm" id="btnCh">⬇ Cả chương (.zip)</button>
@@ -117,14 +137,32 @@
         <p class="small muted" style="margin-top:10px">Biên dịch: mở file .tex bằng TeXShop/VS Code trên máy Mac rồi chọn <b>XeLaTeX</b>.</p>
       </div>
     </div>
-    <div><div class="slides" id="prev"></div></div>
+    <div><div class="bmtool" id="bmTool">
+        <b>Cỡ chữ xem trước:</b>
+        <button id="kpM" title="Chữ nhỏ lại">A−</button><span class="kv" id="kpV">100%</span><button id="kpP" title="Chữ to lên">A+</button><button id="kpR" title="Về cỡ mặc định">100%</button>
+        <span style="flex:1"></span>
+        <button class="go" id="bmGo">▶ Chiếu toàn màn hình</button>
+      </div>
+      <div class="slides" id="prev"></div></div>
   </div>
 </main>
+<div id="bmShow" aria-label="Trình chiếu slide toàn màn hình">
+  <div class="bar">
+    <button id="bPrev" title="Slide trước (←)">◀</button><span class="num" id="bNum">1/1</span><button id="bNext" title="Slide sau (→ hoặc Space)">▶</button>
+    <span class="sp"></span>
+    <button id="bZm" title="Chữ nhỏ lại (−)">A−</button><span class="kv" id="bKv">140%</span><button id="bZp" title="Chữ to lên (+)">A+</button>
+    <label title="Mỗi lần bấm → hiện thêm một ý (lời giải hiện dần từng bước)"><input type="checkbox" id="bStep" checked> Hiện từng bước</label>
+    <label title="Nếu slide dài quá, tự thu nhỏ chữ cho vừa khung"><input type="checkbox" id="bFit" checked> Tự vừa khung</label>
+    <button id="bFull" title="Toàn màn hình (F)">⛶</button><button id="bExit" class="hl" title="Thoát (Esc)">✕ Thoát</button>
+  </div>
+  <div class="stage" id="bStage"><div class="fit" id="bFitBox"><div id="bSlide"></div></div></div>
+  <div class="hint">← → chuyển slide · + / − cỡ chữ · mỗi lần bấm → hiện thêm một ý · 0 về mặc định · F toàn màn hình · Esc thoát</div>
+</div>
 <footer id="foot"></footer>
 <script src="data/chuongtrinh.js"></script>
 <script src="data/baihoc/t10.js"></script><script src="data/baihoc/t11.js"></script><script src="data/baihoc/t11-them.js"></script><script src="data/baihoc/t12.js"></script><script src="data/baihoc/cd.js"></script>
 <script src="data/khbdgoc.js"></script><script src="data/hinhve-bai.js"></script><script src="assets/hinhve.js"></script>
-<script src="assets/nhd/core.js"></script><script src="assets/nhd/store.js"></script><script src="assets/khbd.js"></script><script src="assets/beamer.js?v=3"></script><script src="assets/butve.js"></script><script src="assets/trinhchieu.js"></script>
+<script src="assets/nhd/core.js"></script><script src="assets/nhd/store.js"></script><script src="assets/khbd.js"></script><script src="assets/beamer.js?v=3"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id); const S=window.SITE||{};
@@ -144,14 +182,17 @@
   }
   function opt(){ return {lop:$("selLop").value,bai:+$("selBai").value,tiet:$("selTiet").value,mau,tiLe:$("tiLe").value,coChu:$("coChu").value,font:$("font").value,
     truong:$("truong").value,gv:$("gv").value,chanTrang:($("gv").value?"GV: "+$("gv").value:"")+($("truong").value?" - "+$("truong").value.replace(/^Trường\s+/i,""):""),
-    mucTieu:$("cMucTieu").checked,viDu:$("cViDu").checked,thucTien:$("cThucTien").checked,ai:$("cAI").checked,cungCo:$("cCungCo").checked,chuTo:$("cChuTo").checked,cauHoi}; }
+    mucTieu:$("cMucTieu").checked,viDu:$("cViDu").checked,thucTien:$("cThucTien").checked,ai:$("cAI").checked,cungCo:$("cCungCo").checked,cauHoi}; }
   function ve(){
     const o=opt(), c=MAU[mau];
     const p=$("prev"); p.style.cssText=`--nen:${c[0]};--chu:${c[1]};--vang:${c[2]};--hong:${c[3]};--xanh:${c[4]};--khung:${c[5]};--tim:${c[6]};--luc:${c[7]}`;
-    p.innerHTML=Beamer.xemTruoc(o); p.classList.toggle("to",o.chuTo);
+    p.innerHTML=Beamer.xemTruoc(o);
     const tk=Beamer.thongKe(o);
     $("tkBox").innerHTML=`${tk.nguon==="khbd"?"✅ Theo <b>kế hoạch bài dạy của thầy</b>":"Theo dữ liệu bài học (SGK)"} · ${tk.soTiet} tiết · ${tk.soHD} hoạt động · <b>${tk.soSlide}</b> slide${tk.soHinh?" · "+tk.soHinh+" hình vẽ":""}`;
-    [...p.querySelectorAll(".sl")].forEach((s,i)=>{const n=document.createElement("div");n.className="slno";n.textContent=i+1;s.appendChild(n);});
+    [...p.querySelectorAll(".sl")].forEach((s,i)=>{const n=document.createElement("div");n.className="slno";n.textContent=i+1;s.appendChild(n);
+      const b=document.createElement("button");b.className="bmfs";b.type="button";b.textContent="⛶ Chiếu";b.title="Chiếu slide này toàn màn hình";b.onclick=()=>openShow(i);s.appendChild(b);
+      s.ondblclick=()=>openShow(i);});
+    applyKP();
     $("ctPrev").textContent=o.chanTrang;
     localStorage.setItem("bm-truong",$("truong").value); localStorage.setItem("bm-gv",$("gv").value);
   }
@@ -188,14 +229,66 @@
   $("selBai").onchange=async()=>{fillTiet(); await layCau(); ve();};
   $("selTiet").onchange=ve;
   ["tiLe","coChu","font","truong","gv"].forEach(k=>$(k).addEventListener("input",ve));
-  ["cMucTieu","cViDu","cThucTien","cAI","cCungCo","cChuTo"].forEach(k=>$(k).addEventListener("change",ve));
-  try{ $("cChuTo").checked=localStorage.getItem("bm-chuto")==="1"; }catch(e){}
-  $("cChuTo").addEventListener("change",()=>{try{localStorage.setItem("bm-chuto",$("cChuTo").checked?"1":"0");}catch(e){}});
-  function chieu(tu){ const o=opt(); const ds=[...$("prev").querySelectorAll(".sl")]; if(!ds.length) return;
-    TrinhChieu.mo({slides:ds,bien:$("prev").style.cssText,batDau:tu||0,chuTo:o.chuTo,khoa:"bm|"+o.lop+"|"+o.bai+"|"+o.tiet,
-      khiThoat:i=>{const s=ds[i]; if(s) s.scrollIntoView({block:"center"});}}); }
-  $("btnChieu").onclick=()=>chieu(0);
-  $("prev").addEventListener("dblclick",e=>{const s=e.target.closest(".sl"); if(s) chieu([...$("prev").querySelectorAll(".sl")].indexOf(s));});
+  ["cMucTieu","cViDu","cThucTien","cAI","cCungCo"].forEach(k=>$(k).addEventListener("change",ve));
+
+  /* ===== phóng chữ bản xem trước + chiếu toàn màn hình ===== */
+  const LSg=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}, LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  let KP=Math.min(3,Math.max(.8,+LSg("bm-kprev",1)||1));
+  const pct=k=>Math.round(k*100)+"%";
+  function applyKP(){ const p=$("prev"); p.style.setProperty("--k",KP); p.dataset.big=KP>1.01?"1":"0"; $("kpV").textContent=pct(KP); LSs("bm-kprev",KP); }
+  $("kpP").onclick=()=>{KP=Math.min(3,Math.round((KP+.1)*100)/100);applyKP();};
+  $("kpM").onclick=()=>{KP=Math.max(.8,Math.round((KP-.1)*100)/100);applyKP();};
+  $("kpR").onclick=()=>{KP=1;applyKP();};
+  const SHW=$("bmShow"); let Z={i:0,k:Math.min(3,Math.max(.8,+LSg("bm-k",1.4)||1.4)),fit:LSg("bm-fit","1")!=="0",step:LSg("bm-step","1")!=="0",s:1,max:1};
+  $("bFit").checked=Z.fit; $("bStep").checked=Z.step;
+  const slidesList=()=>[...$("prev").querySelectorAll(".sl")];
+  function setK(c,k){ c.style.setProperty("--k",k); }
+  function drawShow(){
+    const L=slidesList(); if(!L.length) return; Z.i=Math.max(0,Math.min(L.length-1,Z.i));
+    const holder=$("bSlide"); holder.innerHTML="";
+    const c=L[Z.i].cloneNode(true); c.classList.add("present"); c.querySelectorAll(".bmfs,.slno").forEach(x=>x.remove()); holder.appendChild(c);
+    const W=960, H=$("tiLe").value==="43"?720:540;
+    c.style.width=W+"px"; c.style.height=H+"px";
+    let k=Z.k; setK(c,k);
+    if(Z.fit){ let lo=.5,hi=Z.k; if(c.scrollHeight>c.clientHeight+1||c.scrollWidth>c.clientWidth+1){ for(let n=0;n<11;n++){const m=(lo+hi)/2; setK(c,m); if(c.scrollHeight<=c.clientHeight+1&&c.scrollWidth<=c.clientWidth+1) lo=m; else hi=m;} k=lo; setK(c,k); } }
+    const st=$("bStage"), sc=Math.min(st.clientWidth/W, st.clientHeight/H);
+    c.style.transform="scale("+sc+")"; const fb=$("bFitBox"); fb.style.width=W*sc+"px"; fb.style.height=H*sc+"px";
+    Z.max=Math.max(1,...[...c.querySelectorAll("[data-b]")].map(e=>+e.dataset.b||1)); Z.s=Math.min(Z.s,Z.max); showStep(c);
+    $("bKv").textContent=pct(Z.fit?k:Z.k)+(Z.fit&&k<Z.k-.005?" (thu)":"");
+  }
+  function openShow(i){ const L=slidesList(); if(!L.length) return; Z.i=i||0; Z.s=1; SHW.style.cssText=$("prev").style.cssText; SHW.classList.add("on"); document.body.style.overflow="hidden"; drawShow(); }
+  function closeShow(){ SHW.classList.remove("on"); document.body.style.overflow=""; if(document.fullscreenElement) document.exitFullscreen(); }
+  function showStep(c){ c=c||document.querySelector("#bSlide .sl"); if(!c) return;
+    const vis=Z.step?Z.s:1e6; c.querySelectorAll("[data-b]").forEach(e=>e.classList.toggle("off",(+e.dataset.b||1)>vis));
+    const L=slidesList(); $("bNum").textContent=(Z.i+1)+"/"+L.length+(Z.step&&Z.max>1?" · bước "+Math.min(Z.s,Z.max)+"/"+Z.max:""); }
+  /* → : hiện thêm một ý, hết ý mới sang slide sau; ← : ẩn bớt một ý, hết mới lùi slide (slide trước hiện đầy đủ) */
+  const goS=d=>{
+    if(Z.step){
+      if(d>0&&Z.s<Z.max){Z.s++;showStep();return;}
+      if(d<0&&Z.s>1){Z.s--;showStep();return;}
+    }
+    const n=Z.i+d, L=slidesList(); if(n<0||n>=L.length) return;
+    Z.i=n; Z.s=d>0?1:1e6; drawShow();
+  };
+  $("bmGo").onclick=()=>openShow(0);
+  $("bPrev").onclick=()=>goS(-1); $("bNext").onclick=()=>goS(1); $("bExit").onclick=closeShow;
+  $("bZp").onclick=()=>{Z.k=Math.min(3,Math.round((Z.k+.1)*100)/100); LSs("bm-k",Z.k); drawShow();};
+  $("bZm").onclick=()=>{Z.k=Math.max(.8,Math.round((Z.k-.1)*100)/100); LSs("bm-k",Z.k); drawShow();};
+  $("bStep").onchange=()=>{Z.step=$("bStep").checked; LSs("bm-step",Z.step?"1":"0"); Z.s=1; showStep();};
+  $("bFit").onchange=()=>{Z.fit=$("bFit").checked; LSs("bm-fit",Z.fit?"1":"0"); drawShow();};
+  $("bFull").onclick=()=>{ if(document.fullscreenElement) document.exitFullscreen(); else SHW.requestFullscreen&&SHW.requestFullscreen(); };
+  $("bSlide").onclick=e=>{ const r=$("bSlide").getBoundingClientRect(); goS(e.clientX<r.left+r.width*.25?-1:1); };
+  window.addEventListener("resize",()=>{ if(SHW.classList.contains("on")) drawShow(); });
+  document.addEventListener("fullscreenchange",()=>{ if(SHW.classList.contains("on")) setTimeout(drawShow,60); });
+  document.addEventListener("keydown",e=>{
+    if(!SHW.classList.contains("on")||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const k=e.key;
+    if(k==="ArrowRight"||k===" "||k==="PageDown"){e.preventDefault();goS(1);} else if(k==="ArrowLeft"||k==="PageUp"){e.preventDefault();goS(-1);}
+    else if(k==="Home"){Z.i=0;Z.s=1;drawShow();} else if(k==="End"){Z.i=1e6;Z.s=1e6;drawShow();}
+    else if(k==="+"||k==="="){$("bZp").click();} else if(k==="-"||k==="_"){$("bZm").click();} else if(k==="0"){Z.k=1.4;LSs("bm-k",Z.k);drawShow();}
+    else if(k==="f"||k==="F"){$("bFull").click();} else if(k==="Escape"&&!document.fullscreenElement){closeShow();}
+  });
+  applyKP();
   fillBai(); fillTiet(); ve();
 })();
 </script>

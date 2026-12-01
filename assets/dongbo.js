@@ -66,8 +66,42 @@
     onMsg && onMsg("Đang mã hoá…");
     const sealed = await seal(raw, pass);
     const parts = []; for (let i = 0; i < sealed.length; i += PART) parts.push(sealed.slice(i, i + PART));
-    const manifest = { app: "hoc-cung-thay-hieu", kieu: "nganhang", v: Date.now(), t: new Date().toISOString(), nq: q.length, ml, phan: parts.length, co: sealed.length };
-    return { manifest, parts, sealed };
+    const tenPhan = parts.length > 1 ? parts.map((_, i) => `nganhang-${i + 1}.hcth`) : ["nganhang.hcth"];
+    const manifest = { app: "hoc-cung-thay-hieu", kieu: "nganhang", v: Date.now(), t: new Date().toISOString(), nq: q.length, ml, phan: parts.length, tep: tenPhan, co: sealed.length };
+    return { manifest, parts, sealed, tenPhan };
+  }
+  /* gom manifest + các phần vào MỘT file .zip (thư mục data/) để tải về một lần, kéo thả lên GitHub */
+  async function dongZip(g) {
+    const z = new JSZip();
+    z.file("data/nganhang.json", JSON.stringify(g.manifest, null, 1));
+    g.parts.forEach((p, i) => z.file("data/" + g.tenPhan[i], p));
+    z.file("HUONG-DAN-DANG-LEN-GITHUB.txt",
+      "1. Nhấp đúp file .zip này để giải nén -> được thư mục data\n" +
+      "2. Vào github.com/<tài khoản>/<kho web> -> Add file -> Upload files\n" +
+      "3. Kéo CẢ THƯ MỤC data vào trang tải lên (giữ nguyên tên thư mục)\n" +
+      "4. Bấm Commit changes, chờ 1-2 phút để trang web cập nhật\n" +
+      "5. Trên iPad: mở trang web -> Lấy ngân hàng về máy này -> nhập mật khẩu\n\n" +
+      "Cách khác không cần GitHub: gửi file .zip này sang iPad (AirDrop, Zalo, Google Drive),\n" +
+      "trên iPad bấm 'Nạp từ file' và chọn chính file .zip này.\n");
+    return z.generateAsync({ type: "blob", compression: "STORE" });
+  }
+  /* ghép các phần .hcth do người dùng chọn (nhiều file, hoặc một file .zip) */
+  async function ghepTep(files) {
+    const so = n => { const m = String(n).match(/(?:-|\.hcth\.)(\d+)(?:\.hcth)?$/i); return m ? +m[1] : 0; };
+    let ds = [];
+    for (const f of files) {
+      const b = new Uint8Array(await f.arrayBuffer());
+      if (b[0] === 0x50 && b[1] === 0x4b) {               // file .zip
+        const z = await JSZip.loadAsync(b);
+        const ten = Object.keys(z.files).filter(n => /nganhang[^/]*\.hcth(\.\d+)?$/i.test(n) && !/__MACOSX/.test(n));
+        for (const n of ten) ds.push({ ten: n.split("/").pop(), b: await z.file(n).async("uint8array") });
+      } else ds.push({ ten: f.name, b });
+    }
+    if (!ds.length) throw new Error("Không thấy file nganhang….hcth nào trong những file đã chọn.");
+    ds.sort((a, b) => so(a.ten) - so(b.ten));
+    let len = 0; ds.forEach(x => len += x.b.length);
+    const out = new Uint8Array(len); let p = 0; ds.forEach(x => { out.set(x.b, p); p += x.b.length; });
+    return { sealed: out, so: ds.length };
   }
 
   /* ---------------------------------------------------------------- lấy gói từ web */
@@ -114,7 +148,8 @@
     const n = m.phan || 1; const buf = [];
     for (let i = 0; i < n; i++) {
       onMsg && onMsg(n > 1 ? `Đang tải phần ${i + 1}/${n}…` : "Đang tải gói ngân hàng…");
-      buf.push(await tai(base() + "nganhang.hcth" + (n > 1 ? "." + (i + 1) : "") + "?v=" + m.v, (g, t) => onTien && onTien(i, n, g, t)));
+      const ten = (m.tep && m.tep[i]) || ("nganhang.hcth" + (n > 1 ? "." + (i + 1) : ""));
+      buf.push(await tai(base() + ten + "?v=" + m.v, (g, t) => onTien && onTien(i, n, g, t)));
     }
     let len = 0; buf.forEach(b => len += b.length); const sealed = new Uint8Array(len); let p = 0; buf.forEach(b => { sealed.set(b, p); p += b.length; });
     const res = await napSealed(sealed, pass, onMsg, chon);
@@ -137,7 +172,7 @@
   const laiPad = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const daCai = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
-  G.DongBo = { taoGoi, keoVe, napSealed, docManifest, coBanMoi, giuDuLieu, laiPad, daCai, seal, unseal, PART };
+  G.DongBo = { taoGoi, dongZip, ghepTep, keoVe, napSealed, docManifest, coBanMoi, giuDuLieu, laiPad, daCai, seal, unseal, PART };
 })(window);
 
 /* ---------------------------------------------------------------- giao diện gắn sẵn */
@@ -153,7 +188,7 @@
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button class="btn blue" type="button" data-keo>📥 Lấy ngân hàng về máy này</button>
         <button class="btn ghost sm" type="button" data-tao>🔐 Tạo gói để đăng lên web</button>
-        <label class="btn ghost sm">📂 Nạp từ file .hcth<input type="file" accept=".hcth,.hcth.1,application/octet-stream" hidden data-file></label>
+        <label class="btn ghost sm">📂 Nạp từ file (.zip hoặc .hcth)<input type="file" multiple hidden data-file></label>
       </div>
       <div data-m style="margin-top:8px"></div></div>`;
     const $ = s => el.querySelector(s), msg = h => $("[data-m]").innerHTML = h;
@@ -195,24 +230,44 @@
       const b = $("[data-tao]"); b.disabled = true;
       try {
         const g = await D.taoGoi(p, t => note("blue", esc(t)));
-        const dl = (blob, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
-        g.parts.forEach((p2, i) => dl(new Blob([p2], { type: "application/octet-stream" }), "nganhang.hcth" + (g.parts.length > 1 ? "." + (i + 1) : "")));
-        dl(new Blob([JSON.stringify(g.manifest, null, 1)], { type: "application/json" }), "nganhang.json");
+        note("blue", "Đang đóng gói thành một file .zip…");
+        const zipBlob = await D.dongZip(g);
+        const ngay = new Date().toISOString().slice(0, 10);
+        const tenZip = `nganhang-${ngay}.zip`;
+        const url = b2 => URL.createObjectURL(b2);
+        const uZip = url(zipBlob);
+        const uJson = url(new Blob([JSON.stringify(g.manifest, null, 1)], { type: "application/json" }));
+        const uPhan = g.parts.map(p2 => url(new Blob([p2], { type: "application/octet-stream" })));
         localStorage.setItem(KEY, p); localStorage.setItem("nh-ver", String(g.manifest.v));
-        note("green", `Đã tạo gói: <b>${g.manifest.nq.toLocaleString("vi-VN")}</b> câu, ${mb(g.manifest.co)}${g.parts.length > 1 ? ` chia ${g.parts.length} phần` : ""}.<br>Chép <b>nganhang.json</b> và <b>nganhang.hcth${g.parts.length > 1 ? ".1, .2…" : ""}</b> vào thư mục <b>data/</b> của trang web rồi đăng lên GitHub. Sau đó iPad chỉ cần bấm “Lấy ngân hàng về máy này”.`);
+        note("green", `Đã tạo gói: <b>${g.manifest.nq.toLocaleString("vi-VN")}</b> câu, ${mb(g.manifest.co)}${g.parts.length > 1 ? `, chia ${g.parts.length} phần` : ""}.
+          <div style="margin:10px 0"><a class="btn coral" href="${uZip}" download="${tenZip}" data-zip>⬇ Tải gói (1 file .zip)</a></div>
+          <b>Đăng lên web cho iPad tự lấy:</b> nhấp đúp file <b>${tenZip}</b> để giải nén → được thư mục <b>data</b> → vào GitHub chọn <i>Add file → Upload files</i> → kéo <b>cả thư mục data</b> vào → <i>Commit changes</i>. Chờ 1–2 phút rồi trên iPad bấm “Lấy ngân hàng về máy này”.<br>
+          <b>Hoặc không cần GitHub:</b> gửi file .zip sang iPad (AirDrop/Zalo/Drive), trên iPad bấm “Nạp từ file” và chọn chính file .zip đó.
+          <details style="margin-top:8px"><summary>Tải từng file riêng (nếu trình duyệt chặn file .zip)</summary>
+            <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+              <a class="btn ghost sm" href="${uJson}" download="nganhang.json">nganhang.json</a>
+              ${g.tenPhan.map((t, i) => `<a class="btn ghost sm" href="${uPhan[i]}" download="${t}">${t}</a>`).join("")}
+            </div><div class="small muted" style="margin-top:4px">Cần đủ <b>${g.tenPhan.length + 1}</b> file này trong thư mục <b>data/</b>.</div></details>`);
+        // tự tải file .zip một lần (chỉ MỘT lượt tải nên trình duyệt không chặn)
+        const a = el.querySelector("[data-zip]"); if (a) a.click();
       } catch (e) { note("red", "Không tạo được gói: " + esc(e.message || e)); }
       b.disabled = false;
     };
     $("[data-file]").onchange = async e => {
-      const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+      const fs = Array.from(e.target.files || []); e.target.value = ""; if (!fs.length) return;
       const p = hoiMK("Nhập mật khẩu của gói ngân hàng:"); if (!p) return;
       try {
         await D.giuDuLieu();
-        const r = await D.napSealed(new Uint8Array(await f.arrayBuffer()), p, t => note("blue", esc(t)));
+        note("blue", "Đang đọc file…");
+        const g = await D.ghepTep(fs);
+        const r = await D.napSealed(g.sealed, p, t => note("blue", esc(t)));
         localStorage.setItem(KEY, p);
         note("green", `Đã nạp <b>${r.nq.toLocaleString("vi-VN")}</b> câu vào máy này.`); info();
         if (opt.reload !== false) setTimeout(() => location.reload(), 1600);
-      } catch (err) { note("red", "Không nạp được: " + esc(err.message || err)); }
+      } catch (err) {
+        if (/Sai mật khẩu/.test(err.message)) localStorage.removeItem(KEY);
+        note("red", "Không nạp được: " + esc(err.message || err) + (fs.length === 1 && /hcth/i.test(fs[0].name) && /-\d+\.hcth$/i.test(fs[0].name) ? "<br>Gói này có nhiều phần — thầy cô chọn <b>tất cả</b> các file nganhang-1.hcth, nganhang-2.hcth… cùng lúc, hoặc chọn file .zip." : ""));
+      }
     };
     info();
   }
