@@ -48,7 +48,6 @@
     <div class="row">
       <h3 style="margin:8px 0 0" id="treeTitle">Ngân hàng</h3><span class="grow"></span>
       <input type="search" id="bankQ" placeholder="Tìm dạng…" style="width:220px">
-      <a class="btn ghost sm" href="quanly.html#nh" title="Đưa ngân hàng này lên máy chủ để học sinh luyện ở trang Tự học">🎓 Đưa sang Tự học HS</a>
       <button class="btn ghost sm" id="btnClear">Xoá ngân hàng lớp này</button>
     </div>
     <div class="tree" id="tree"></div>
@@ -167,7 +166,9 @@
           <label class="chk"><input type="checkbox" id="xMT" checked> Kèm ma trận + đặc tả (Excel và Word theo CV 7991)</label>
           <span class="grow"></span>
           <button class="btn ghost" id="btnPrint">🖨 In ngay</button>
-          <button class="btn coral" id="btnZip">⬇ Tải gói đề (.zip)</button>
+          <select id="pdfSel" title="Chọn nội dung file PDF" style="max-width:230px"></select>
+          <button class="btn blue" id="btnPdf" title="Tải ngay một file PDF, không cần giải nén">📄 Tải PDF</button>
+          <button class="btn coral" id="btnZip" title="Gói nén theo lựa chọn ở trên (PDF + TeX, chỉ TeX hoặc Word)">⬇ Tải gói đề (.zip)</button>
         </div>
         <div class="prog hidden" id="xprog"><i></i></div><div class="small muted" id="xprogT"></div>
       </fieldset>
@@ -191,6 +192,6 @@
   <dialog id="dlg"><div class="dh"><b id="dlgT"></b><span class="grow"></span><button class="btn ghost sm" onclick="dlg.close()">Đóng</button></div><div class="db" id="dlgB"></div></dialog>
 </main>
 <footer id="foot"></footer>
-<script src="assets/saoluu.js"></script><script src="assets/dongbo.js"></script><script src="assets/nhd/app.js"></script><script>SaoLuu.mount(document.getElementById("saoLuu"));DongBo.mount(document.getElementById("dongBo"));DongBo.nhacBanMoi(document.getElementById("nhMoi"));</script>
+<script src="assets/saoluu.js"></script><script src="assets/dongbo.js?v=10"></script><script src="assets/nhd/app.js"></script><script>SaoLuu.mount(document.getElementById("saoLuu"));DongBo.mount(document.getElementById("dongBo"));DongBo.nhacBanMoi(document.getElementById("nhMoi"));</script>
 </body>
 </html>
