@@ -226,6 +226,8 @@ legend{font:700 16px var(--font-h);padding:0 6px}
 .ex .hd .box{display:inline-block;border:1px solid #000;padding:0 10px;font-weight:700;margin:2px 0}
 .ex .hd .made{display:inline-block;border:1px solid #000;padding:1px 14px;font-weight:700;margin-top:2px}
 .ex .sv{margin:6px 0 4px;line-height:1.5}
+.ex .sv .ln{display:flex;white-space:nowrap}
+.ex .sv .dt{flex:1;min-width:0;overflow:hidden;white-space:nowrap}
 .ex .ph{margin:5px 0 3px;text-align:justify}
 .ex .q{position:relative;margin:0 0 var(--gap,4px);text-align:justify}
 .ex .qh{font-weight:700;margin-right:4px}

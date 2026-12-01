@@ -256,7 +256,7 @@
     if (ex.short.length) warn.push(`Ngân hàng thiếu câu cho ${ex.short.length} vị trí (đã bỏ qua) — giảm số câu ở ô báo đỏ.`);
     if (ex.mode === "khac") { const dupN = countDup(); if (dupN) warn.push(`Ngân hàng không đủ để mọi mã khác hẳn nhau: có ${dupN} câu lặp lại giữa các mã.`); }
     $("genMsg").innerHTML = warn.length ? `<div class="note">${warn.map(esc).join("<br>")}</div>` : `<div class="note green">Đã sinh ${mas.length} mã đề (${t.TN} – ${t.DS} – ${t.TLN} câu): ${mas.join(", ")}.</div>`;
-    view = ex.mode === "goc" ? -1 : 0; $("genBox").classList.remove("hidden"); refit(); drawPreview();
+    view = ex.mode === "goc" ? -1 : 0; $("genBox").classList.remove("hidden"); refit(); drawPreview(); fillPdfSel();
   };
   function refit() {
     const target = +$("oTrang").value || 0; const I = info();
@@ -361,6 +361,36 @@
     if (!ex) return; await Out.waitFonts();
     const P = allPages(false); markUsed();
     Out.printPages(P.flatMap(x => x.pages), "De kiem tra");
+  };
+  /* ---- tải thẳng một file PDF (không nén) */
+  function fillPdfSel() {
+    const sel = $("pdfSel"); if (!sel || !ex) return; const old = sel.value;
+    const o = [["all", "Tất cả mã đề + đáp án"], ["de", "Chỉ các mã đề"]];
+    ex.versions.forEach((V, i) => o.push(["v" + i, "Mã đề " + V.ma]));
+    o.push(["dapan", "Bảng đáp án"], ["loigiai", "Lời giải chi tiết"]);
+    sel.innerHTML = o.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+    if (o.some(x => x[0] === old)) sel.value = old;
+  }
+  $("btnPdf").onclick = async () => {
+    if (!ex) return;
+    const btn = $("btnPdf"); btn.disabled = true; const bar = $("xprog"); bar.classList.remove("hidden"); const fill = bar.firstElementChild; fill.style.width = "3%";
+    try {
+      const I = info(); const v = $("pdfSel").value || "all"; const base = `De_${slug(st.mon)}${st.lop}_${slug(I.ky || "KiemTra")}`;
+      $("xprogT").textContent = "Đang tải thư viện tạo PDF…";
+      await loadScript("assets/lib/html2canvas.min.js"); await loadScript("assets/lib/jspdf.umd.min.js"); await Out.waitFonts();
+      const P = allPages(v === "loigiai" || (v === "all" && $("xLG").checked));
+      let pick, name;
+      if (v === "all") { pick = P; name = base + "_TatCa"; }
+      else if (v === "de") { pick = P.filter(x => /^De_/.test(x.name)); name = base + "_CacMaDe"; }
+      else if (v === "dapan") { pick = P.filter(x => x.name === "DapAn"); name = base + "_DapAn"; }
+      else if (v === "loigiai") { pick = P.filter(x => /^LoiGiai_/.test(x.name)); name = base + "_LoiGiai"; }
+      else { const V = ex.versions[+v.slice(1)]; pick = P.filter(x => x.name === "De_" + V.ma); name = base + "_Ma" + V.ma; }
+      const pages = pick.flatMap(x => x.pages);
+      const blob = await Out.pagesToPdf(pages, (d, n) => { fill.style.width = (5 + 90 * d / n).toFixed(0) + "%"; $("xprogT").textContent = `Đang tạo PDF: trang ${d}/${n}…`; });
+      fill.style.width = "100%"; download(blob, name + ".pdf"); if (v !== "dapan" && v !== "loigiai") markUsed();
+      $("xprogT").textContent = "Xong! File " + name + ".pdf đã được tải về.";
+    } catch (e) { console.error(e); $("xprogT").textContent = "Lỗi: " + (e.message || e); }
+    btn.disabled = false; setTimeout(() => bar.classList.add("hidden"), 1500);
   };
   $("btnZip").onclick = async () => {
     if (!ex) return;

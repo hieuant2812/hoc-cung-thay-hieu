@@ -74,15 +74,15 @@
     const made = ma === "GOC" ? "ĐỀ GỐC" : "Mã đề thi: " + ma;
     return String.raw`\renewcommand{\made}{${ma}}\renewcommand{\chantrang}{${ma === "GOC" ? "Đề gốc" : "Mã đề " + ma}}\setcounter{page}{1}
 \noindent\begin{tabular}{@{}C{0.45\linewidth}@{}C{0.55\linewidth}@{}}
-${so1} & \textbf{${ky}}\\
-${so2 ? so2 : ""} & \textbf{NĂM HỌC ${nh}}\\
+\textbf{${so1}} & \textbf{${ky}}\\
+${so2 ? "\\textbf{" + so2 + "}" : ""} & \textbf{NĂM HỌC ${nh}}\\
 \textbf{${tr}} & \textbf{Môn: ${mon}${lop ? " -- Lớp " + lop : ""}}\\[1pt]
 ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể thời gian phát đề}\\[1pt]
 \textit{(Đề thi có \sotrang{het-${ma}} trang)} & \fbox{\textbf{${made}}}
 \end{tabular}
 \par\smallskip
-\noindent Họ, tên thí sinh: \makebox[8cm]{\dotfill}\par
-\noindent Số báo danh: \makebox[5cm]{\dotfill}
+\noindent Họ, tên thí sinh: \dotfill\par
+\noindent Số báo danh: \dotfill
 \par\smallskip
 `;
   }
@@ -140,8 +140,8 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
     const box = info.chinhThuc === false ? "" : `<span class="box">${esc(info.loaiDe || "ĐỀ CHÍNH THỨC")}</span>`;
     const made = /^G/.test(ma) ? "ĐỀ GỐC" : "Mã đề thi: " + esc(ma);
     const r = (a, b) => `<div>${a}</div><div>${b}</div>`;
-    return `<div class="hd">${r(esc(so1), `<b>${esc(info.ky)}</b>`)}${r(esc(so2), `<b>NĂM HỌC ${esc(info.namHoc)}</b>`)}${r(`<b>${esc(info.truong)}</b>`, `<b>Môn: ${esc(info.monTen || "TOÁN")}${info.lop ? " – Lớp " + esc(info.lop) : ""}</b>`)}${r(box, `<i>Thời gian làm bài: ${esc(info.phut)} phút, không kể thời gian phát đề</i>`)}${r(`<i>(Đề thi có <span class="npages">${pagesRef || "…"}</span> trang)</i>`, `<span class="made">${made}</span>`)}</div>
-      <div class="sv">Họ, tên thí sinh: …………………………………………………………<br>Số báo danh: ……………………………………</div>`;
+    return `<div class="hd">${r(`<b>${esc(so1)}</b>`, `<b>${esc(info.ky)}</b>`)}${r(`<b>${esc(so2)}</b>`, `<b>NĂM HỌC ${esc(info.namHoc)}</b>`)}${r(`<b>${esc(info.truong)}</b>`, `<b>Môn: ${esc(info.monTen || "TOÁN")}${info.lop ? " – Lớp " + esc(info.lop) : ""}</b>`)}${r(box, `<i>Thời gian làm bài: ${esc(info.phut)} phút, không kể thời gian phát đề</i>`)}${r(`<i>(Đề thi có <span class="npages">${pagesRef || "…"}</span> trang)</i>`, `<span class="made">${made}</span>`)}</div>
+      <div class="sv"><div class="ln">Họ, tên thí sinh:&nbsp;<span class="dt">${"…".repeat(150)}</span></div><div class="ln">Số báo danh:&nbsp;<span class="dt">${"…".repeat(150)}</span></div></div>`;
   }
   /* các khối (khối = không bị cắt khi sang trang) của một mã đề */
   function versionBlocks(P, info, ma, opt = {}) {
@@ -221,7 +221,7 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
   function printPages(pages, title) {
     const w = window.open("", "_blank"); if (!w) { alert("Trình duyệt chặn cửa sổ mới. Hãy cho phép cửa sổ bật lên (pop-up) rồi bấm lại."); return; }
     const base = location.href.replace(/[^/]*$/, "");
-    w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${base}"><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/katex/katex.min.css"><link rel="stylesheet" href="assets/style.css">
+    w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${base}"><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/katex/katex.min.css"><link rel="stylesheet" href="assets/style.css?v=20261201">
       <style>body{background:#e9ecf3;display:block}body::before{display:none}.paper{margin:12px auto}.swap{display:none}@media print{body{background:#fff}.paper{margin:0}}</style></head><body>${pages.map(p => p.outerHTML).join("")}<script>document.fonts.ready.then(()=>setTimeout(()=>print(),400))<\/script></body></html>`);
     w.document.close();
   }

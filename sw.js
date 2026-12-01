@@ -2,7 +2,7 @@
    Nguyên tắc: trang HTML luôn thử lấy bản mới trước (để sửa đổi của thầy hiện ra ngay),
    các file tĩnh (js, css, font, hình) dùng bản đã lưu rồi âm thầm cập nhật.
    Không bao giờ lưu đệm gói ngân hàng (.hcth) để khỏi chiếm dung lượng. */
-const V = "hcth-v23";
+const V = "hcth-v24";
 const SHELL = [
   "./", "./index.html", "./rade.html", "./cham.html", "./phieu.html", "./phantich.html",
   "./tren-lop.html", "./luyentap.html", "./lophoc.html", "./tailieu.html", "./rade-thcs.html", "./mophong.html", "./dapan.html", "./khbd.html", "./beamer.html", "./trochoi.html", "./hs.html",
