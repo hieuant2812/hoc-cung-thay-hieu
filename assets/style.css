@@ -247,6 +247,41 @@ legend{font:700 16px var(--font-h);padding:0 6px}
 .ex table.dap{border-collapse:collapse;margin:4px 0 12px;font-size:11pt}
 .ex table.dap td,.ex table.dap th{border:1px solid #000;padding:2px 5px;text-align:center}
 .ex h3.c{text-align:center;font:700 14pt "Termes",serif;margin:6px 0 8px}
+
+/* ---------- MẪU HIỆN ĐẠI (kiểu Primath): navy #1B3E6B, xanh lam #2B6CB0, viền #B8CCE4, nền nhạt #E8EEF7 ---------- */
+.paper.mod{padding:23mm 12mm 21mm 14mm;font-family:"Termes","Times New Roman",Times,serif}
+.paper.mod .ptop,.paper.mod .pfoot{position:absolute;left:0;right:0;background:#1B3E6B;color:#fff;font:400 9.5pt "Be Vietnam Pro","Segoe UI",Arial,sans-serif;display:flex;justify-content:space-between;align-items:center;padding:0 12mm 0 14mm;font-style:normal;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.paper.mod .ptop{top:0;height:10mm}
+.paper.mod .pfoot{bottom:0;height:10mm;font-weight:600}
+.paper.mod .pfoot span+span{font-weight:400}
+.ex .mhd{display:grid;grid-template-columns:45% 55%;background:#1B3E6B;color:#fff;border-radius:3px;padding:3.5mm 5mm;font-family:"Be Vietnam Pro","Segoe UI",Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;align-items:center}
+.ex .mhd .l{text-align:center;padding-right:4mm}
+.ex .mhd .ky{font-weight:700;font-size:13.5pt;line-height:1.2}
+.ex .mhd .mon{font-style:italic;font-size:10pt;margin:1mm 0 2.4mm;text-decoration:underline;text-underline-offset:2px}
+.ex .mhd .tag{display:inline-block;border:1px solid #fff;padding:.5mm 4mm;font-weight:700;font-size:9.5pt}
+.ex .mhd .r .tt{font-weight:700;font-size:17pt;line-height:1.15;margin-bottom:1.5mm}
+.ex .mhd ul{list-style:none;margin:0;padding:0;font-size:10pt;line-height:1.55}
+.ex .mhd li i{display:inline-block;width:5.5mm;font-style:normal;opacity:.9}
+.ex .mhd .np{opacity:.85;font-size:9pt}
+.ex.mod .sv .ln{display:flex;white-space:nowrap}
+.ex.mod .sv{margin:3mm 0 2mm}
+.ex .mph{margin:3.5mm 0 2mm}
+.ex .mph .bd{display:flex;align-items:stretch;background:#E8EEF7;border-radius:3px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ex .mph .rm{background:#1B3E6B;color:#fff;font:700 13pt "Be Vietnam Pro","Segoe UI",Arial,sans-serif;min-width:9mm;display:flex;align-items:center;justify-content:center}
+.ex .mph .tl{color:#1B3E6B;font:700 11.5pt "Be Vietnam Pro","Segoe UI",Arial,sans-serif;padding:2mm 4mm;letter-spacing:.2px}
+.ex .mph .gd{margin-top:1.8mm;text-align:justify}
+.ex .mph .gd i{color:#2B6CB0}
+.ex.mod .qh,.paper.mod .qh{display:inline-block;background:#1B3E6B;color:#fff;border-radius:3px;padding:0 6px;font:700 10pt/1.55 "Be Vietnam Pro","Segoe UI",Arial,sans-serif;margin-right:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.paper.mod .opt b{color:#1B3E6B;font-family:"Be Vietnam Pro","Segoe UI",Arial,sans-serif;font-size:.92em}
+.paper.mod .ds-row b{color:#1B3E6B}
+table.dstb{width:100%;border-collapse:separate;border-spacing:0 2px;margin-top:3px;table-layout:fixed}
+table.dstb th{background:#1B3E6B;color:#fff;font:600 10pt "Be Vietnam Pro","Segoe UI",Arial,sans-serif;padding:1.2mm 2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+table.dstb th:first-child{text-align:center}
+table.dstb th+th,table.dstb td+td{width:15mm;text-align:center}
+table.dstb td{background:#F3F6FB;padding:1.4mm 2.5mm;vertical-align:middle;border-bottom:1px solid #B8CCE4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+table.dstb td:first-child b{color:#1B3E6B}
+table.dstb i.oc{display:inline-block;width:4.2mm;height:4.2mm;border:1.4px solid #1B3E6B;border-radius:50%;vertical-align:middle;background:#fff}
+table.dstb i.oc.on{background:#1B3E6B}
 .tex-center{text-align:center;margin:4px 0}
 .tikz-wrap{position:relative;display:inline-block;vertical-align:middle;margin:2px 0}
 .tikz-wrap svg{display:block;overflow:visible}

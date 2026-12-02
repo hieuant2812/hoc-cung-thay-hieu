@@ -82,6 +82,21 @@
     return slots;
   }
 
+  /* Cân bằng đáp án Phần I: số câu đúng ở A, B, C, D xấp xỉ bằng nhau và không có quá 2 câu liên tiếp cùng đáp án.
+     seq = thứ tự (vị trí ô) các câu TN trong đề; sửa ord[] tại chỗ: phương án đúng (chỉ số 0) được đặt đúng chỗ mong muốn. */
+  function canBangDapAn(seq, ord, R) {
+    const n = seq.length; if (n < 4) return;
+    let target = [];
+    for (let i = 0; i < n; i++) target.push(i % 4);
+    for (let t = 0; t < 60; t++) { // xáo trộn rồi chọn bản không có 3 đáp án liên tiếp giống nhau
+      target = shuffle(target, R);
+      if (!target.some((x, i) => i >= 2 && x === target[i - 1] && x === target[i - 2])) break;
+    }
+    seq.forEach((slot, i) => {
+      const rest = shuffle([1, 2, 3], R); const o = rest.slice(); o.splice(target[i], 0, 0); ord[slot] = o;
+    });
+  }
+
   /* Sinh đề.
      opt: {mode:"goc"|"khac", soMa, mas:[...], seed, tronCau, tronY, uuTienMoi, used:Set(id)} */
   function generate(M, idx, opt) {
@@ -126,6 +141,7 @@
       const perm = {}; const ord = [];
       LOAI.forEach(L => { const ids = slots.map((s, i) => s.loai === L ? i : -1).filter(i => i >= 0); perm[L] = opt.tronCau ? shuffle(ids, Rv) : ids; });
       slots.forEach((s, i) => ord[i] = s.loai === "TN" ? shuffle([0, 1, 2, 3], Rv) : s.loai === "DS" && opt.tronY ? shuffle([0, 1, 2, 3], Rv) : [0, 1, 2, 3]);
+      if (opt.canBang) canBangDapAn(perm.TN, ord, Rv);
       versions.push({ ma: String(ma), pick, perm, ord });
     });
     return { slots, basePick, versions, mode: opt.mode, short };

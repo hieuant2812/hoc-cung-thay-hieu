@@ -654,12 +654,14 @@
     let h = `<div class="q" data-k="${esc(q.k || q.id)}">`;
     if (opts.swap != null && opts.swap !== false) h += `<button class="swap noprint" data-swap="${opts.swap}" title="Thay bằng câu khác cùng dạng, cùng mức độ">⟳ Đổi câu</button>`;
     if (opts.meta) h += `<div class="meta"><span class="lv"><i class="${q.muc}">${q.muc}</i></span><span>${esc(q.id)}</span></div>`;
-    let body = `<span class="qh">Câu ${n}.</span>${texToHtml(side ? side.rest : q.de)}`;
+    const hd = NHD.kieu === "hd";
+    let body = `<span class="qh">Câu ${n}${hd ? "" : "."}</span>${hd ? " " : ""}${texToHtml(side ? side.rest : q.de)}`;
     if (q.loai === "TN") {
       let cols = optCols(q.pa); if (side) cols = cols === 4 ? 2 : 1;
       body += `<div class="opts c${cols}">` + order.map((j, i) => `<div class="opt${mode === "key" && j === 0 ? " right" : ""}"><b>${"ABCD"[i]}.</b>${texToHtml(q.pa[j])}</div>`).join("") + "</div>";
     } else if (q.loai === "DS") {
-      body += order.map((j, i) => `<div class="ds-row"><b>${"abcd"[i]})</b><span>${texToHtml(q.y[j].t)}${mode === "key" ? ` <span class="ans">(${q.y[j].d ? "Đúng" : "Sai"})</span>` : ""}</span></div>`).join("");
+      if (hd) body += `<table class="dstb"><tr><th>Mệnh đề</th><th>Đúng</th><th>Sai</th></tr>` + order.map((j, i) => { const on = mode === "key" ? (q.y[j].d ? 1 : 0) : -1; return `<tr><td><b>${"abcd"[i]})</b> ${texToHtml(q.y[j].t)}</td><td><i class="oc${on === 1 ? " on" : ""}"></i></td><td><i class="oc${on === 0 ? " on" : ""}"></i></td></tr>`; }).join("") + "</table>";
+      else body += order.map((j, i) => `<div class="ds-row"><b>${"abcd"[i]})</b><span>${texToHtml(q.y[j].t)}${mode === "key" ? ` <span class="ans">(${q.y[j].d ? "Đúng" : "Sai"})</span>` : ""}</span></div>`).join("");
     } else if (mode === "key") body += `<div>Đáp số: <span class="ans">${texToHtml(q.da)}</span></div>`;
     h += side ? `<div class="qside"><div>${body}</div><div class="qf">${side.figHtml}</div></div>` : body;
     if (opts.sol && q.loigiai) h += `<div class="sol"><span class="lb">Lời giải.</span> ${texToHtml(q.loigiai)}</div>`;

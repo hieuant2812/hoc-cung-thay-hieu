@@ -35,6 +35,15 @@
     return out;
   }
 
+  /* ---- Mẫu "hiện đại" (kiểu Primath): NHD.kieu === "hd" ; thông tin riêng nằm ở info.* ---- */
+  const MOD = info => (info ? info.kieu : NHD.kieu) === "hd";
+  const tachPhan = t => { const i = t.indexOf(". "); return i < 0 ? [t, ""] : [t.slice(0, i), t.slice(i + 2)]; };
+  const sc = x => String(x).replace(".", ",");
+  function ghiDiem(L, mon) { const w = NHD.Gen.diem(mon); return L === "TN" ? `Mỗi câu trả lời đúng được ${sc(w.TN)} điểm.` : L === "DS" ? "Điểm tối đa mỗi câu là 1 điểm (đúng 1 ý: 0,1 – 2 ý: 0,25 – 3 ý: 0,5 – 4 ý: 1)." : `Mỗi câu trả lời đúng được ${sc(w.TLN)} điểm.`; }
+  const dem = P => ["TN", "DS", "TLN"].reduce((a, L) => a + (P && P[L] ? P[L].length : 0), 0);
+  const soCauTxt = P => { const n = dem(P); if (!n) return ""; return `${n} câu hỏi (${["TN", "DS", "TLN"].filter(L => P[L].length).map(L => P[L].length + " " + ({ TN: "TN", DS: "Đúng/Sai", TLN: "TLN" })[L]).join(" · ")})`; };
+  const maHien = (info, ma) => /^G/.test(ma) ? "Đề gốc" : (info.tienTo || "") + ma;
+
   /* ======================================================== TeX */
   function preamble(info, lv) {
     lv = lv || LEVELS[0];
@@ -66,9 +75,68 @@
 \newcommand{\y}[2]{\par\hangindent=1.6em\hangafter=1\hspace*{0.8em}\textbf{#1)}~#2}
 \newcommand{\dapso}[1]{\par\textbf{Đáp án:}~#1}
 \newcommand{\loigiai}[1]{\par\smallskip{\small\textit{Lời giải.}~#1}\par}
+` + (MOD(info) ? modPre(info, lv) : "");
+  }
+  /* phần khai báo thêm cho mẫu hiện đại: màu, thanh đầu/chân trang, huy hiệu Câu, tiêu đề phần, bảng Đúng/Sai */
+  function modPre(info, lv) {
+    const t = tq(info.tdTrai || ""), g = tq(info.gv || ""), ch = tq(info.chan || "");
+    return String.raw`
+% ======== MẪU HIỆN ĐẠI (Primath) — đổi màu ở 4 dòng \definecolor bên dưới nếu muốn ========
+\usepackage{xcolor,colortbl,tabularx}
+\definecolor{navy}{HTML}{1B3E6B}\definecolor{blue2}{HTML}{2B6CB0}\definecolor{paleb}{HTML}{E8EEF7}\definecolor{lineb}{HTML}{B8CCE4}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\geometry{top=1.85cm,bottom=1.95cm,left=1.6cm,right=1.4cm,headheight=14pt,headsep=0.3cm,footskip=0.8cm}
+\fancyhf{}
+% thanh đầu trang: trái = tiêu đề bộ đề, phải = thông tin giáo viên
+\fancyhead[C]{\begin{tikzpicture}[remember picture,overlay,scale=1]
+ \fill[navy]([yshift=-1cm]current page.north west) rectangle (current page.north east);
+ \node[anchor=west,white,font=\sffamily\small] at ([xshift=1.6cm,yshift=-0.5cm]current page.north west){${t}};
+ \node[anchor=east,white,font=\sffamily\small] at ([xshift=-1.4cm,yshift=-0.5cm]current page.north east){${g}};
+\end{tikzpicture}}
+% chân trang: trái = tên trường/tài liệu, phải = số trang
+\fancyfoot[C]{\begin{tikzpicture}[remember picture,overlay,scale=1]
+ \fill[navy](current page.south west) rectangle ([yshift=1cm]current page.south east);
+ \node[anchor=west,white,font=\sffamily\small\bfseries] at ([xshift=1.6cm,yshift=0.5cm]current page.south west){${ch}};
+ \node[anchor=east,white,font=\sffamily\small] at ([xshift=-1.4cm,yshift=0.5cm]current page.south east){Trang \thepage/\pageref{het-\made} -- \chantrang};
+\end{tikzpicture}}
+% huy hiệu "Câu n"
+\renewcommand{\cau}[1]{\par\vspace{\causkip}\noindent\tikz[scale=1,baseline=(n.base)]\node[fill=navy,rounded corners=2pt,text=white,inner xsep=5pt,inner ysep=2.2pt,font=\sffamily\small\bfseries](n){Câu #1};\hspace{5pt}}
+% tiêu đề phần: #1 số La Mã, #2 TIÊU ĐỀ IN HOA, #3 dòng hướng dẫn
+\newcommand{\mphan}[3]{\par\vspace{7pt}\noindent\begin{tikzpicture}[scale=1]
+ \node[fill=navy,rounded corners=2pt,text=white,minimum width=0.85cm,minimum height=0.8cm,font=\sffamily\bfseries\large](a){#1};
+ \node[fill=paleb,anchor=west,text=navy,minimum height=0.8cm,text width=\dimexpr\linewidth-0.95cm-2pt-18pt\relax,align=left,inner xsep=9pt,font=\sffamily\bfseries](b) at ([xshift=2pt]a.east){#2};
+\end{tikzpicture}\par\vspace{3pt}\noindent #3\par}
+\newcommand{\pa}[1]{\textcolor{navy}{\sffamily\textbf{#1.}}~}
+\renewcommand{\bonPA}[4]{\par\noindent\begin{tabular}{@{}L{0.25\linewidth}@{}L{0.25\linewidth}@{}L{0.25\linewidth}@{}L{0.25\linewidth}@{}}\pa A#1&\pa B#2&\pa C#3&\pa D#4\end{tabular}\par}
+\renewcommand{\haiPA}[4]{\par\noindent\begin{tabular}{@{}L{0.5\linewidth}@{}L{0.5\linewidth}@{}}\pa A#1&\pa B#2\\[6pt] \pa C#3&\pa D#4\end{tabular}\par}
+\renewcommand{\motPA}[4]{\par\pa A#1\par\pa B#2\par\pa C#3\par\pa D#4\par}
+% bảng Đúng/Sai: \dsbang{ \dsy{a}{nội dung}{Đ} ... }  (Đ = đáp án đúng, S = sai, - = chưa tô)
+\newcommand{\oc}{\tikz[scale=1,baseline=-0.6ex]\draw[navy,line width=0.8pt](0,0)circle(0.13cm);}
+\newcommand{\ocd}{\tikz[scale=1,baseline=-0.6ex]\fill[navy](0,0)circle(0.13cm);}
+\newcommand{\dsy}[3]{\textcolor{navy}{\sffamily\textbf{#1)}}~#2&\ifx#3D\ocd\else\oc\fi&\ifx#3S\ocd\else\oc\fi\\\hline}
+\newcommand{\dsbang}[1]{\par\vspace{3pt}\noindent{\arrayrulecolor{lineb}\renewcommand{\arraystretch}{1.25}\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|C{1.25cm}|C{1.25cm}|}\hline
+\rowcolor{navy}\multicolumn{1}{|c|}{\color{white}\sffamily\bfseries Mệnh đề}&\multicolumn{1}{c|}{\color{white}\sffamily\bfseries Đúng}&\multicolumn{1}{c|}{\color{white}\sffamily\bfseries Sai}\\\hline
+#1\end{tabularx}}\par}
+\renewcommand{\dapso}[1]{\par\textcolor{navy}{\sffamily\textbf{Đáp án:}}~#1}
 `;
   }
-  function headerTex(info, ma) {
+  function headerTexMod(info, ma, P) {
+    const ky = tq(info.ky), mon = tq(info.monTen || "TOÁN"), lop = tq(info.lop), made = tq(maHien(info, ma)), sct = tq(soCauTxt(P));
+    return String.raw`\renewcommand{\made}{${ma}}\renewcommand{\chantrang}{${ma === "GOC" ? "Đề gốc" : "Mã đề " + ma}}\setcounter{page}{1}
+\noindent{\setlength{\fboxsep}{0pt}\colorbox{navy}{\begin{minipage}{\linewidth}\sffamily\color{white}\vspace{7pt}%
+\begin{minipage}[c]{0.45\linewidth}\centering\hspace*{0pt}{\bfseries\large ${ky}}\par\smallskip{\small\itshape Môn ${mon}${lop ? " -- Lớp " + lop : ""}}\par\medskip\fcolorbox{white}{navy}{\,\small\bfseries ${tq(info.nhanPhu || "")}\,}\end{minipage}%
+\begin{minipage}[c]{0.55\linewidth}\raggedright\hspace*{0pt}{\bfseries\Large ${tq(info.tenDe || "")}}\par\smallskip\small
+${sct ? "\\textbullet\\ " + sct + "\\par" : ""}
+\textbullet\ Thời lượng: ${tq(info.phut)} phút\par
+\textbullet\ Mã đề: ${made}\quad\textit{(Đề có \sotrang{het-${ma}} trang)}\par
+\end{minipage}\vspace{7pt}\end{minipage}}}
+\par\smallskip
+\noindent Họ, tên thí sinh: \dotfill\quad Số báo danh: \hspace{3.2cm}\par
+\smallskip
+`;
+  }
+  function headerTex(info, ma, P) {
+    if (MOD(info)) return headerTexMod(info, ma, P);
     const [so1, so2] = soLines(info.so).map(tq), tr = tq(info.truong), ky = tq(info.ky), nh = tq(info.namHoc), mon = tq(info.monTen || "TOÁN"), lop = tq(info.lop);
     const box = info.chinhThuc === false ? "" : "\\fbox{\\textbf{" + tq(info.loaiDe || "ĐỀ CHÍNH THỨC") + "}}";
     const made = ma === "GOC" ? "ĐỀ GỐC" : "Mã đề thi: " + ma;
@@ -86,7 +154,7 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
 \par\smallskip
 `;
   }
-  function qTex(item, n, opt) {
+  function qTex(item, n, opt, info) {
     const { q, order } = item; const side = NHD.sideFig(q);
     let s = `\\cau{${n}}${side ? side.rest : q.de}\n`;
     if (q.loai === "TN") {
@@ -95,7 +163,8 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
       s += `\\${cmd}` + order.map(j => `{${q.pa[j]}}`).join("") + "\n";
       if (opt.dapan) s += `\\dapso{${"ABCD"[order.indexOf(0)]}}\n`;
     } else if (q.loai === "DS") {
-      s += order.map((j, i) => `\\y{${"abcd"[i]}}{${q.y[j].t}${opt.dapan ? ` \\textbf{(${q.y[j].d ? "Đúng" : "Sai"})}` : ""}}`).join("\n") + "\n";
+      if (MOD(info)) s += `\\dsbang{${order.map((j, i) => `\\dsy{${"abcd"[i]}}{${q.y[j].t}}{${opt.dapan ? (q.y[j].d ? "D" : "S") : "-"}}`).join("\n")}}\n`;
+      else s += order.map((j, i) => `\\y{${"abcd"[i]}}{${q.y[j].t}${opt.dapan ? ` \\textbf{(${q.y[j].d ? "Đúng" : "Sai"})}` : ""}}`).join("\n") + "\n";
     } else if (opt.dapan) s += `\\dapso{$${String(q.da).replace(/^\$|\$$/g, "").replace(/,/g, "{,}")}$}\n`;
     if (side) s = `\\par\\vspace{\\causkip}\\noindent\\begin{minipage}[t]{0.655\\linewidth}\\vspace{0pt}\\setlength{\\parskip}{2pt}\\renewcommand{\\causkip}{0pt}\n${s}\\end{minipage}\\hfill\\begin{minipage}[t]{0.335\\linewidth}\\vspace{0pt}\\centering\n${side.figTex}\n\\end{minipage}\\par\n`;
     if (opt.loigiai && q.loigiai) s += `\\loigiai{${q.loigiai}}\n`;
@@ -103,11 +172,12 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
   }
   function versionTex(P, info, ma, opt = {}) {
     const T = partTitles(P);
-    let s = headerTex(info, ma);
+    let s = headerTex(info, ma, P);
     LOAI.forEach(L => {
       if (!P[L].length) return;
-      s += `\\par\\smallskip\\noindent\\textbf{PHẦN ${T[L].so}. ${T[L].text}}\n`;
-      P[L].forEach((it, i) => s += qTex(it, i + 1, opt));
+      if (MOD(info)) { const [tt, gd] = tachPhan(T[L].text); s += `\\mphan{${T[L].so}}{${tq(tt.toUpperCase())}}{${tq(gd)} ${tq(ghiDiem(L, info.monTen))}}\n`; }
+      else s += `\\par\\smallskip\\noindent\\textbf{PHẦN ${T[L].so}. ${T[L].text}}\n`;
+      P[L].forEach((it, i) => s += qTex(it, i + 1, opt, info));
     });
     s += `\\par\\bigskip\\begin{center}\\textbf{------ HẾT ------}\\end{center}\n{\\small\\textit{- Thí sinh không được sử dụng tài liệu.\\quad - Giám thị không giải thích gì thêm.}}\\label{het-${ma}}\n\\clearpage\n`;
     return s;
@@ -135,7 +205,13 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
   const doc = (info, body, lv) => preamble(info, lv) + "\\begin{document}\n" + body + "\\end{document}\n";
 
   /* ======================================================== HTML trang A4 */
-  function headerHtml(info, ma, pagesRef) {
+  function headerHtmlMod(info, ma, P, pagesRef) {
+    const sct = soCauTxt(P);
+    return `<div class="mhd"><div class="l"><div class="ky">${esc(info.ky)}</div><div class="mon">Môn ${esc(info.monTen || "TOÁN")}${info.lop ? " – Lớp " + esc(info.lop) : ""}</div><div class="tag">${esc(info.nhanPhu || "")}</div></div><div class="r"><div class="tt">${esc(info.tenDe || "")}</div><ul>${sct ? `<li><i>▤</i>${esc(sct)}</li>` : ""}<li><i>◷</i>Thời lượng: ${esc(info.phut)} phút</li><li><i>⌗</i>Mã đề: ${esc(maHien(info, ma))} <span class="np">(Đề có <span class="npages">${pagesRef || "…"}</span> trang)</span></li></ul></div></div>
+      <div class="sv"><div class="ln">Họ, tên thí sinh:&nbsp;<span class="dt">${"…".repeat(70)}</span>&nbsp;Số báo danh:&nbsp;<span class="dt" style="max-width:34mm">${"…".repeat(30)}</span></div></div>`;
+  }
+  function headerHtml(info, ma, pagesRef, P) {
+    if (MOD(info)) return headerHtmlMod(info, ma, P, pagesRef);
     const [so1, so2] = soLines(info.so);
     const box = info.chinhThuc === false ? "" : `<span class="box">${esc(info.loaiDe || "ĐỀ CHÍNH THỨC")}</span>`;
     const made = /^G/.test(ma) ? "ĐỀ GỐC" : "Mã đề thi: " + esc(ma);
@@ -145,10 +221,11 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
   }
   /* các khối (khối = không bị cắt khi sang trang) của một mã đề */
   function versionBlocks(P, info, ma, opt = {}) {
-    const T = partTitles(P); const B = [{ html: headerHtml(info, ma), head: true }];
+    const T = partTitles(P); const B = [{ html: headerHtml(info, ma, null, P), head: true }];
     LOAI.forEach(L => {
       if (!P[L].length) return;
-      B.push({ html: `<div class="ph"><b>PHẦN ${T[L].so}. ${T[L].text}</b></div>`, keep: true });
+      if (MOD(info)) { const [tt, gd] = tachPhan(T[L].text); B.push({ html: `<div class="mph"><div class="bd"><span class="rm">${T[L].so}</span><span class="tl">${esc(tt.toUpperCase())}</span></div><div class="gd">${esc(gd)} <i>${esc(ghiDiem(L, info.monTen))}</i></div></div>`, keep: true }); }
+      else B.push({ html: `<div class="ph"><b>PHẦN ${T[L].so}. ${T[L].text}</b></div>`, keep: true });
       P[L].forEach((it, i) => B.push({ html: NHD.renderQuestion(it, i + 1, opt.dapan ? "key" : "exam", { sol: opt.loigiai, swap: opt.swap ? it.slot : null }) }));
     });
     B.push({ html: `<div class="het">------ HẾT ------</div><div class="ghichu">- Thí sinh không được sử dụng tài liệu. - Giám thị không giải thích gì thêm.</div>` });
@@ -173,11 +250,12 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
   function applyLevel(el, lv) { el.style.fontSize = lv.fs + "pt"; el.style.lineHeight = lv.lh; el.style.setProperty("--gap", lv.gap + "px"); }
   function paginate(blocks, footer, lv) {
     lv = lv || LEVELS[0];
-    const meas = document.createElement("div"); meas.className = "paper ex"; meas.style.cssText = "position:absolute;left:-30000px;top:0;visibility:hidden;min-height:0"; applyLevel(meas, lv);
+    const mod = MOD(); const cls = "paper ex" + (mod ? " mod" : "");
+    const meas = document.createElement("div"); meas.className = cls; meas.style.cssText = "position:absolute;left:-30000px;top:0;visibility:hidden;min-height:0"; applyLevel(meas, lv);
     document.body.appendChild(meas);
-    const mm = 3.7795; const avail = (297 - 10 - 15) * mm - 4;
+    const mm = 3.7795; const avail = (297 - (mod ? 24 + 22 : 10 + 15)) * mm - 4;
     const pages = []; let cur = null, used = 0;
-    const newPage = () => { cur = document.createElement("div"); cur.className = "paper ex"; applyLevel(cur, lv); pages.push(cur); used = 0; };
+    const newPage = () => { cur = document.createElement("div"); cur.className = cls; applyLevel(cur, lv); pages.push(cur); used = 0; };
     newPage();
     const els = blocks.map(b => { const d = document.createElement("div"); d.innerHTML = b.html; d.className = "blk"; meas.appendChild(d); const cs = getComputedStyle(d.firstElementChild || d); return { d, h: d.getBoundingClientRect().height + (parseFloat(cs.marginBottom) || 0) + (parseFloat(cs.marginTop) || 0), keep: b.keep }; });
     els.forEach((e, i) => {
@@ -187,7 +265,10 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
     });
     meas.remove();
     const N = pages.length;
-    pages.forEach((p, i) => { const f = document.createElement("div"); f.className = "pfoot"; f.textContent = footer(i + 1, N); p.appendChild(f); p.querySelectorAll(".npages").forEach(x => x.textContent = String(N).padStart(2, "0")); });
+    pages.forEach((p, i) => { if (mod) { const I = NHD.curInfo || {}; const t = document.createElement("div"); t.className = "ptop"; t.innerHTML = `<span>${esc(I.tdTrai || "")}</span><span>${esc(I.gv || "")}</span>`; p.appendChild(t); }
+      const f = document.createElement("div"); f.className = "pfoot";
+      if (mod) f.innerHTML = `<span>${esc((NHD.curInfo || {}).chan || "")}</span><span>${esc(footer(i + 1, N))}</span>`; else f.textContent = footer(i + 1, N);
+      p.appendChild(f); p.querySelectorAll(".npages").forEach(x => x.textContent = String(N).padStart(2, "0")); });
     return pages;
   }
   /* tìm mức nén nhỏ nhất để mọi mã đề không quá "target" trang; trả chỉ số mức */
@@ -221,7 +302,7 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
   function printPages(pages, title) {
     const w = window.open("", "_blank"); if (!w) { alert("Trình duyệt chặn cửa sổ mới. Hãy cho phép cửa sổ bật lên (pop-up) rồi bấm lại."); return; }
     const base = location.href.replace(/[^/]*$/, "");
-    w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${base}"><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/katex/katex.min.css"><link rel="stylesheet" href="assets/style.css?v=20261201">
+    w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${base}"><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/katex/katex.min.css"><link rel="stylesheet" href="assets/style.css?v=20261202a">
       <style>body{background:#e9ecf3;display:block}body::before{display:none}.paper{margin:12px auto}.swap{display:none}@media print{body{background:#fff}.paper{margin:0}}</style></head><body>${pages.map(p => p.outerHTML).join("")}<script>document.fonts.ready.then(()=>setTimeout(()=>print(),400))<\/script></body></html>`);
     w.document.close();
   }
@@ -308,5 +389,5 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
 <style>@page{size:841.9pt 595.3pt;margin:30pt 28pt}@page WordSection1{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:30pt 28pt 30pt 28pt}div.WordSection1{page:WordSection1}table{mso-table-layout-alt:fixed}</style></head><body><div class="WordSection1">${body}</div></body></html>`;
   }
 
-  NHD.Out = { matrix7991, LEVELS, soLines, fitLevel, applyLevel, preamble, headerTex, versionTex, keysTex, doc, versionBlocks, keysBlocks, paginate, pagesToPdf, printPages, waitFonts, matrixTables, partTitles };
+  NHD.Out = { MOD, matrix7991, LEVELS, soLines, fitLevel, applyLevel, preamble, headerTex, versionTex, keysTex, doc, versionBlocks, keysBlocks, paginate, pagesToPdf, printPages, waitFonts, matrixTables, partTitles };
 })(window);

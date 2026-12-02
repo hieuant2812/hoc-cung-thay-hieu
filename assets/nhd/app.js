@@ -233,15 +233,19 @@
 
   /* ---------------------------------------------------------------- BƯỚC 3: thông tin */
   const S = window.SITE || {}; const D = S.de || {};
-  const FIELDS = { iSo: D.so || "", iTruong: D.truong || "", iKy: "KIỂM TRA GIỮA KÌ I", iNam: D.namHoc || "", iPhut: 90, iLoai: "ĐỀ CHÍNH THỨC", oSoMa: 4, oMaDau: "101", oKieu: "tang", oSeed: 2026, oTrang: "4" };
+  const FIELDS = { iSo: D.so || "", iTruong: D.truong || "", iKy: "KIỂM TRA GIỮA KÌ I", iNam: D.namHoc || "", iPhut: 90, iLoai: "ĐỀ CHÍNH THỨC", iThanh: "", iGV: D.gv || "GV: ThS Nguyễn Hoàng Minh Hiếu", iNhan: "ÔN TẬP CHUYÊN ĐỀ", iTenDe: "ĐỀ ÔN TẬP SỐ 01", iTienTo: "", iChan: "", oSoMa: 4, oMaDau: "101", oKieu: "tang", oSeed: 2026, oTrang: "4" };
   const saved = LS.get("rd-info", {});
   Object.entries(FIELDS).forEach(([id, d]) => { $(id).value = saved[id] != null ? saved[id] : d; $(id).addEventListener("input", saveInfo); $(id).addEventListener("change", saveInfo); });
-  ["oTronCau", "oTronY", "oMoi"].forEach(id => { if (saved[id] != null) $(id).checked = saved[id]; $(id).onchange = saveInfo; });
+  ["oTronCau", "oTronY", "oMoi", "oCanBang"].forEach(id => { if (saved[id] != null) $(id).checked = saved[id]; $(id).onchange = saveInfo; });
   if (saved.mode) document.querySelector(`input[name=mode][value=${saved.mode}]`).checked = true;
   document.querySelectorAll("input[name=mode]").forEach(r => r.onchange = saveInfo);
   $("iMon").oninput = () => LS.set(key("imon"), $("iMon").value);
-  function saveInfo() { const o = {}; Object.keys(FIELDS).forEach(id => o[id] = $(id).value); ["oTronCau", "oTronY", "oMoi"].forEach(id => o[id] = $(id).checked); o.mode = document.querySelector("input[name=mode]:checked").value; LS.set("rd-info", o); }
-  const info = () => ({ so: $("iSo").value, truong: $("iTruong").value, ky: $("iKy").value, namHoc: $("iNam").value, monTen: $("iMon").value, lop: st.lop === TT ? 12 : st.lop, phut: $("iPhut").value, loaiDe: $("iLoai").value, chinhThuc: !!$("iLoai").value });
+  function saveInfo() { const o = {}; Object.keys(FIELDS).forEach(id => o[id] = $(id).value); ["oTronCau", "oTronY", "oMoi", "oCanBang"].forEach(id => o[id] = $(id).checked); o.kieu = NHD.kieu; o.mode = document.querySelector("input[name=mode]:checked").value; LS.set("rd-info", o); }
+  NHD.kieu = saved.kieu === "hd" ? "hd" : "chuan";
+  document.querySelector(`input[name=kieu][value=${NHD.kieu}]`).checked = true;
+  document.querySelectorAll("input[name=kieu]").forEach(r => r.onchange = () => { NHD.kieu = r.value; saveInfo(); if (ex) { info(); refit(); drawPreview(); } });
+  const info = () => (NHD.curInfo = infoRaw());
+  const infoRaw = () => ({ kieu: NHD.kieu, tdTrai: $("iThanh").value.trim() || `Bộ đề ${($("iKy").value || "kiểm tra").toLowerCase().replace(/(^| )(i{1,3}|iv)(?= |$)/g, m => m.toUpperCase())} – Môn ${$("iMon").value || ""} ${st.lop === TT ? 12 : st.lop}`.trim(), gv: $("iGV").value, nhanPhu: $("iNhan").value, tenDe: $("iTenDe").value, tienTo: $("iTienTo").value, chan: $("iChan").value.trim() || `${$("iTruong").value} – Tài liệu ôn tập ${$("iMon").value || ""}`.trim(), so: $("iSo").value, truong: $("iTruong").value, ky: $("iKy").value, namHoc: $("iNam").value, monTen: $("iMon").value, lop: st.lop === TT ? 12 : st.lop, phut: $("iPhut").value, loaiDe: $("iLoai").value, chinhThuc: !!$("iLoai").value });
   $("go4").onclick = () => { st.step = 4; drawTabs(); };
   $("oTrang").addEventListener("change", () => { if (ex) { refit(); drawPreview(); } });
   $("btnHist").onclick = () => { if (confirm("Xoá lịch sử câu đã dùng của " + st.mon + " " + st.lop + "?")) { LS.set(key("used"), []); toast("Đã xoá lịch sử"); } };
@@ -253,7 +257,7 @@
     const n = Math.max(1, Math.min(24, +$("oSoMa").value || 1));
     const seed = +$("oSeed").value || 2026;
     const mas = Gen.makeMas(n, $("oMaDau").value || "101", $("oKieu").value, seed);
-    ex = Gen.generate(M, idx, { mode: document.querySelector("input[name=mode]:checked").value, mas, seed, tronCau: $("oTronCau").checked, tronY: $("oTronY").checked, uuTienMoi: $("oMoi").checked, used: new Set(LS.get(key("used"), [])) });
+    ex = Gen.generate(M, idx, { mode: document.querySelector("input[name=mode]:checked").value, mas, seed, tronCau: $("oTronCau").checked, tronY: $("oTronY").checked, uuTienMoi: $("oMoi").checked, canBang: $("oCanBang").checked, used: new Set(LS.get(key("used"), [])) });
     const warn = [];
     const c = ct(); ["TN", "DS", "TLN"].forEach(L => { if (t[L] !== c[L]) warn.push(`${LN[L]}: ma trận có ${t[L]} câu (cấu trúc đặt ${c[L]})`); });
     if (ex.short.length) warn.push(`Ngân hàng thiếu câu cho ${ex.short.length} vị trí (đã bỏ qua) — giảm số câu ở ô báo đỏ.`);
@@ -296,7 +300,7 @@
   function countDup() { const seen = new Map(); let d = 0; ex.versions.forEach(V => V.pick.forEach(q => { if (!q) return; if (seen.has(q.id)) d++; else seen.set(q.id, 1); })); return d; }
   const partsBase = () => Gen.baseParts(ex);
   function drawPreview() {
-    const tabsV = [];
+    info(); const tabsV = [];
     if (ex.mode === "goc") tabsV.push([-1, "Đề gốc (có đáp án)"]);
     ex.versions.forEach((V, i) => tabsV.push([i, "Mã " + V.ma]));
     tabsV.push([-2, "Bảng đáp án"]);
@@ -400,7 +404,7 @@
     const btn = $("btnZip"); btn.disabled = true; const bar = $("xprog"); bar.classList.remove("hidden"); const fill = bar.firstElementChild; fill.style.width = "3%";
     try {
       const I = info(); const z = new JSZip(); const kind = document.querySelector("input[name=xuat]:checked").value; const withPdf = kind === "pdf"; const withSol = $("xLG").checked;
-      if (kind === "docx") { await zipDocx(z, I, withSol, fill); const blob = await z.generateAsync({ type: "blob", compression: "DEFLATE" }); fill.style.width = "100%"; download(blob, `De_${slug(st.mon)}${st.lop}_${slug(I.ky || "KiemTra")}_Word.zip`); markUsed(); $("xprogT").textContent = "Xong! Gói Word đã được tải về."; btn.disabled = false; setTimeout(() => bar.classList.add("hidden"), 1500); return; }
+      if (kind === "docx") { const kk = NHD.kieu; NHD.kieu = "chuan"; try { await zipDocx(z, Object.assign({}, I, { kieu: "chuan" }), withSol, fill); } finally { NHD.kieu = kk; } const blob = await z.generateAsync({ type: "blob", compression: "DEFLATE" }); fill.style.width = "100%"; download(blob, `De_${slug(st.mon)}${st.lop}_${slug(I.ky || "KiemTra")}_Word.zip`); markUsed(); $("xprogT").textContent = "Xong! Gói Word đã được tải về."; btn.disabled = false; setTimeout(() => bar.classList.add("hidden"), 1500); return; }
       const folder = `De_${slug(st.mon)}${st.lop}_${slug(I.ky || "KiemTra")}`;
       const T = z.folder(folder + "/TeX");
       const opt = {};

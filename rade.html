@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ra đề kiểm tra · Học cùng Thầy Hiếu</title>
-<link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/katex/katex.min.css"><link rel="stylesheet" href="assets/style.css?v=20261201">
+<link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/katex/katex.min.css"><link rel="stylesheet" href="assets/style.css?v=20261202a">
 <script src="config.js"></script><script src="assets/site.js"></script><script src="data/chuongtrinh.js"></script><script src="data/sims.js"></script>
 <script src="assets/katex/katex.min.js"></script>
 <script src="assets/lib/jszip.min.js"></script><script src="assets/docx.js"></script>
 <script src="assets/omr/layout.js"></script><script src="assets/omr/keys.js"></script><script src="assets/omr/phantich.js"></script><script src="assets/lib/qrcode.js"></script>
-<script src="assets/nhd/core.js?v=20261201"></script><script src="assets/nhd/store.js"></script><script src="assets/nhd/gen.js?v=20261201"></script><script src="assets/nhd/out.js?v=20261201"></script>
+<script src="assets/nhd/core.js?v=20261202a"></script><script src="assets/nhd/store.js"></script><script src="assets/nhd/gen.js?v=20261202a"></script><script src="assets/nhd/out.js?v=20261202a"></script>
 </head>
 <body data-page="rade">
 <header id="top"></header>
@@ -119,6 +119,22 @@
           </div>
         </div>
       </fieldset>
+      <fieldset id="fsMod">
+        <legend>Mẫu hiện đại (thanh xanh, huy hiệu Câu) — chỉ dùng khi chọn ở bước 4</legend>
+        <div style="display:grid;gap:10px">
+          <label class="f">Thanh trên cùng – bên trái<input type="text" id="iThanh" placeholder="Để trống = tự ghép từ kì kiểm tra, môn, lớp"></label>
+          <label class="f">Thanh trên cùng – bên phải (giáo viên)<input type="text" id="iGV"></label>
+          <div class="grid2">
+            <label class="f">Nhãn phụ trong banner<input type="text" id="iNhan" list="nhanList"></label>
+            <label class="f">Tên đề (cột phải banner)<input type="text" id="iTenDe" placeholder="VD: ĐỀ ÔN TẬP SỐ 01"></label>
+          </div>
+          <datalist id="nhanList"><option>ÔN TẬP CHUYÊN ĐỀ</option><option>KIỂM TRA ĐỊNH KỲ</option><option>ĐỀ LUYỆN THI</option><option>ĐỀ THỰC CHIẾN</option></datalist>
+          <div class="grid2">
+            <label class="f">Tiền tố mã đề (VD: TOAN11-)<input type="text" id="iTienTo"></label>
+            <label class="f">Chân trang – bên trái<input type="text" id="iChan" placeholder="Để trống = Trường – Tài liệu ôn tập môn"></label>
+          </div>
+        </div>
+      </fieldset>
       <fieldset>
         <legend>Cách sinh đề</legend>
         <div class="opt-cards">
@@ -133,6 +149,7 @@
         <div style="display:grid;gap:8px;margin-top:12px">
           <label class="chk"><input type="checkbox" id="oTronCau" checked> Đảo thứ tự câu trong mỗi phần</label>
           <label class="chk"><input type="checkbox" id="oTronY"> Phần II: đảo thứ tự các ý a), b), c), d)</label>
+          <label class="chk"><input type="checkbox" id="oCanBang" checked> Cân bằng đáp án Phần I (A, B, C, D đều nhau, không quá 2 câu liên tiếp cùng đáp án)</label>
           <label class="chk"><input type="checkbox" id="oMoi" checked> Ưu tiên câu chưa dùng ở các đề đã xuất trước đây <button class="btn ghost sm" id="btnHist" type="button" style="margin-left:6px">Xoá lịch sử</button></label>
           <div class="small muted">Phương án Phần I luôn được đảo (trong ngân hàng phương án đúng đứng đầu).</div>
           <div class="grid2">
@@ -155,6 +172,14 @@
     <div id="genMsg"></div>
     <div id="genBox" class="hidden">
       <fieldset style="margin-top:12px">
+        <legend>Kiểu trình bày đề</legend>
+        <div class="opt-cards">
+          <label class="oc"><input type="radio" name="kieu" value="chuan" checked><span><b>Bộ chuẩn (theo mẫu Bộ GD&amp;ĐT)</b><span>Đề nghiêm túc: tiêu đề Sở/Trường, khung mã đề, in đen trắng.</span></span></label>
+          <label class="oc"><input type="radio" name="kieu" value="hd"><span><b>Mẫu hiện đại (Primath)</b><span>Thanh đầu/chân trang xanh navy, banner, huy hiệu Câu, bảng Đúng/Sai có ô tròn. Điền thông tin ở bước 3.</span></span></label>
+        </div>
+        <div class="small muted" style="margin-top:6px">Áp dụng cho xem trước, In, PDF và TeX. File Word luôn theo Bộ chuẩn.</div>
+      </fieldset>
+      <fieldset>
         <legend>Xuất đề</legend>
         <div class="opt-cards">
           <label class="oc"><input type="radio" name="xuat" value="pdf" checked><span><b>File PDF + file TeX</b><span>Gói .zip gồm PDF từng mã đề, PDF đáp án và toàn bộ file .tex.</span></span></label>
@@ -192,6 +217,6 @@
   <dialog id="dlg"><div class="dh"><b id="dlgT"></b><span class="grow"></span><button class="btn ghost sm" onclick="dlg.close()">Đóng</button></div><div class="db" id="dlgB"></div></dialog>
 </main>
 <footer id="foot"></footer>
-<script src="assets/saoluu.js"></script><script src="assets/dongbo.js?v=10"></script><script src="assets/nhd/app.js?v=20261201b"></script><script>SaoLuu.mount(document.getElementById("saoLuu"));DongBo.mount(document.getElementById("dongBo"));DongBo.nhacBanMoi(document.getElementById("nhMoi"));</script>
+<script src="assets/saoluu.js"></script><script src="assets/dongbo.js?v=10"></script><script src="assets/nhd/app.js?v=20261202a"></script><script>SaoLuu.mount(document.getElementById("saoLuu"));DongBo.mount(document.getElementById("dongBo"));DongBo.nhacBanMoi(document.getElementById("nhMoi"));</script>
 </body>
 </html>
