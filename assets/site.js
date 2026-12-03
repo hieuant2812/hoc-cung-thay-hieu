@@ -18,7 +18,20 @@
     f.innerHTML = `<div class="wrap"><div class="dots">${["blue", "teal", "green", "sun", "coral", "pink", "violet"].map(c => `<i style="background:var(--${c})"></i>`).join("")}</div>
       <div class="slogan">“${esc((S.khauHieu || "").replace(/\.$/, ""))}”</div>
       <div class="dev">${esc(S.chanTrang || "")}</div>
-      <div class="small">© ${new Date().getFullYear()} ${esc(S.tenWeb || "")}${S.phienBan ? ` · Phiên bản ${esc(S.phienBan)}` : ""}</div></div>`;
+      <div class="small">© ${new Date().getFullYear()} ${esc(S.tenWeb || "")}${S.phienBan ? ` · Phiên bản ${esc(S.phienBan)}` : ""}<span id="maBan"></span></div></div>`;
+    maBan();
+  }
+  /* hiện "Mã cập nhật" lấy trực tiếp từ sw.js trên máy chủ; nếu máy đang giữ bản cũ thì báo để tải lại */
+  function maBan() {
+    const el = document.getElementById("maBan"); if (!el || !window.fetch) return;
+    fetch("sw.js?k=" + Date.now(), { cache: "no-store" }).then(r => r.text()).then(t => {
+      const m = /const V\s*=\s*"([^"]+)"/.exec(t); if (!m) return;
+      const moi = m[1];
+      const xem = async () => { try { const ks = (await caches.keys()).filter(k => /^hcth-v/.test(k)); return ks.length ? ks.sort().pop() : moi; } catch (e) { return moi; } };
+      xem().then(cu => {
+        el.textContent = " · Mã cập nhật " + moi.replace("hcth-", "") + (cu !== moi ? " (máy đang giữ bản " + cu.replace("hcth-", "") + " — hãy tải lại trang)" : " ✓");
+      });
+    }).catch(() => {});
   }
   window.toast = function (msg, ms) {
     const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t);

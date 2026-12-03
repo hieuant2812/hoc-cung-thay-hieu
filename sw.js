@@ -3,7 +3,7 @@
    file mã (js, css, json) cũng lấy bản mới trước, mất mạng mới dùng bản lưu;
    font, hình dùng bản đã lưu rồi âm thầm cập nhật.
    Không bao giờ lưu đệm gói ngân hàng (.hcth) để khỏi chiếm dung lượng. */
-const V = "hcth-v28";
+const V = "hcth-v31";
 const SHELL = [
   "./", "./index.html", "./rade.html", "./cham.html", "./phieu.html", "./phantich.html",
   "./tren-lop.html", "./luyentap.html", "./lophoc.html", "./tailieu.html", "./rade-thcs.html", "./mophong.html", "./dapan.html", "./khbd.html", "./beamer.html", "./trochoi.html", "./hs.html",

@@ -610,22 +610,23 @@
             const [a, b] = code.split("D");
             svg += `<line x1="${xx - 2}" y1="${y}" x2="${xx - 2}" y2="${y + h}"/><line x1="${xx + 2}" y1="${y}" x2="${xx + 2}" y2="${y + h}"/>`;
             let vI = 0; let inP = null, outP = null;
-            if (a) { const yy = lev(a), v = vals[vI++] || "", w = lw8(v); labels += lbl(xx - 5, yy, texToHtml(v), 1, .5); inP = { x: xx - 5 - w, y: yy }; }
-            if (b) { const yy = lev(b), v = vals[vI++] || "", w = lw8(v); labels += lbl(xx + 5, yy, texToHtml(v), 0, .5); outP = { x: xx + 5 + w, y: yy }; }
+            if (a) { const yy = lev(a), v = vals[vI++] || "", w = lw8(v); labels += lbl(xx - 5, yy, texToHtml(v), 1, .5); inP = { x: xx - 5 - w / 2, y: yy, hw: w / 2 }; }
+            if (b) { const yy = lev(b), v = vals[vI++] || "", w = lw8(v); labels += lbl(xx + 5, yy, texToHtml(v), 0, .5); outP = { x: xx + 5 + w / 2, y: yy, hw: w / 2 }; }
             pts.push({ inP, outP });
           } else if (code === "R" || code === "") pts.push({ skip: true });
           else {
             const yy = lev(code[0]), v = vals[0] || "", w = lw8(v); labels += lbl(xx, yy, texToHtml(v));
-            pts.push({ inP: { x: xx - w / 2, y: yy }, outP: { x: xx + w / 2, y: yy } });
+            pts.push({ inP: { x: xx, y: yy, hw: w / 2 }, outP: { x: xx, y: yy, hw: w / 2 } });
           }
         });
         const real = pts.filter(p => !p.skip);
         for (let j = 0; j + 1 < real.length; j++) {
           const A = real[j].outP, B = real[j + 1].inP; if (!A || !B) continue;
-          const dir = Math.sign(B.y - A.y), gx = 4, gy = 8;
-          const ax = A.x + gx, ay = A.y + dir * gy, bx = B.x - gx, by = B.y - dir * gy;
-          if (bx - ax < 8) continue;
-          svg += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" marker-end="url(#tk${id})"/>`;
+          /* mũi tên đi từ tâm nhãn này đến tâm nhãn kia (nghiêng tự nhiên như tkz-tab), cắt bỏ phần nằm trong khung chữ */
+          const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy); if (L < 1) continue;
+          const cut = (hw, hh) => Math.min(Math.abs(dx) > 1e-6 ? (hw + 5) / Math.abs(dx) : 9, Math.abs(dy) > 1e-6 ? (hh + 4) / Math.abs(dy) : 9);
+          const t1 = cut(A.hw, 9), t2 = cut(B.hw, 9); if (t1 + t2 >= .85) continue;
+          svg += `<line x1="${(A.x + dx * t1).toFixed(1)}" y1="${(A.y + dy * t1).toFixed(1)}" x2="${(B.x - dx * t2).toFixed(1)}" y2="${(B.y - dy * t2).toFixed(1)}" marker-end="url(#tk${id})"/>`;
         }
       }
       rowIdx++;
@@ -662,7 +663,7 @@
   }
   /* hiển thị một câu: item = {q, order} ; mode "exam" | "key" (có đáp án) ; opts.sol: kèm lời giải; opts.n: số câu */
   function renderQuestion(item, n, mode, opts = {}) {
-    const { q, order } = item;
+    const { q, order } = item; if (q.de && !q._lt) { q.de = listToTable(q.de); q._lt = 1; } /* ngân hàng đã nạp từ trước vẫn đổi liệt kê → bảng */
     let side = opts.side === false ? null : sideFig(q);
     if (!side && opts.hinh && G.HinhTuDong && !/tikzpicture|includegraphics/.test(q.de || "")) { const f = HinhTuDong.svg(q.de); if (f) side = { figHtml: f, rest: q.de, tuDong: true }; }
     let h = `<div class="q" data-k="${esc(q.k || q.id)}">`;

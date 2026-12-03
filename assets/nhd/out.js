@@ -155,7 +155,7 @@ ${box} & \textit{Thời gian làm bài: ${tq(info.phut)} phút, không kể th�
 `;
   }
   function qTex(item, n, opt, info) {
-    const { q, order } = item; const side = NHD.sideFig(q);
+    const { q, order } = item; if (q.de && !q._lt) { q.de = NHD.listToTable(q.de); q._lt = 1; } const side = NHD.sideFig(q);
     let s = `\\cau{${n}}${side ? side.rest : q.de}\n`;
     if (q.loai === "TN") {
       let cols = NHD.optCols(q.pa); if (side) cols = cols === 4 ? 2 : 1;
