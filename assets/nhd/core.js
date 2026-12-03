@@ -55,6 +55,16 @@
   const NARG = { TN: 5, DS: 2, TLN: 2 };
   const MUC = ["NB", "TH", "VD", "VDC"];
   /* trả {questions, dang:{dkey: tên}, errors, lops:Set} — lopHint: lớp đang chọn (dùng khi mã câu không có tiền tố T10/T11/T12) */
+  /* Bảng tần số ghép nhóm viết dạng liệt kê "$[a;b)$: $n$; …" → đổi thành bảng array (ngân hàng cũ), dùng chung cho web và TeX */
+  function listToTable(t) {
+    const item = "\\$(\\[[^$]*?[)\\]])\\$\\s*:\\s*\\$([^$]*)\\$\\s*[;,]?\\s*";
+    const run = new RegExp("(?:" + item + "){3,}\\.?", "g"), one = new RegExp(item, "g");
+    return t.replace(run, seg => {
+      const g = [...seg.matchAll(one)]; if (g.length < 3) return seg;
+      const n = g.length;
+      return "\n\\begin{center}\n$\\begin{array}{|" + "c|".repeat(n + 1) + "}\\hline\n\\text{Nhóm} & " + g.map(x => x[1]).join(" & ") + "\\\\\\hline\n\\text{Tần số} & " + g.map(x => x[2]).join(" & ") + "\\\\\\hline\n\\end{array}$\n\\end{center}\n";
+    });
+  }
   function parseBank(text, fileName, lopHint) {
     text = text.normalize("NFC").replace(/\r/g, "");
     const mD = text.match(/^%+\s*Dạng\s*:\s*(.+)$/m);
@@ -75,7 +85,7 @@
         for (let k = 0; k < NARG[loai]; k++) { i = skipWs(s, i); const g = readGroup(s, i); if (!g) throw "thiếu nhóm {…} thứ " + (k + 1); args.push(g[0]); i = g[1]; }
         re.lastIndex = i;
         const id = (keys.id || "").trim();
-        const q = { loai, id, muc: String(keys.muc || "").toUpperCase().trim(), loigiai: (keys.loigiai || "").trim(), de: args[0].trim() };
+        const q = { loai, id, muc: String(keys.muc || "").toUpperCase().trim(), loigiai: (keys.loigiai || "").trim(), de: listToTable(args[0].trim()) };
         if (loai === "TN") q.pa = args.slice(1).map(a => a.trim());
         else if (loai === "TLN") q.da = args[1].trim();
         else {
@@ -560,7 +570,9 @@
     const rows = splitTop(ini.args[0]).map(r => { const p = r.lastIndexOf("/"); return { t: r.slice(0, p).trim(), h: parseFloat(r.slice(p + 1)) || 1 }; });
     const xs = splitTop(ini.args[1]).map(x => x.trim()); const n = xs.length;
     const C = CM * .82 * (NHD.figScale || 1);
-    const W = (lgt + 2 * mar + esp * (n - 1)) * C, x0 = lgt * C, Xk = k => x0 + (mar + esp * k) * C;
+    const marPx = Math.max(mar * C, 34), espPx = Math.max(esp * C, 84), lgtPx = Math.max(lgt * C, 44);
+    const W = lgtPx + 2 * marPx + espPx * (n - 1), x0 = lgtPx, Xk = k => x0 + marPx + espPx * k;
+    const lw8 = h => Math.max(10, plainLen(h) * 8.6 + 2); /* bề rộng nhãn ước lượng (px) */
     const rh = rows.map(r => Math.max(r.h * C, 26)), ry = []; let acc = 0; rh.forEach(h => { ry.push(acc); acc += h; }); const H = acc;
     const id = ++UID; const lw = 1;
     let svg = `<svg width="${W.toFixed(1)}" height="${H.toFixed(1)}" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}"><defs><marker id="tk${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.6 L10,5 L0,9.4 L2.6,5 z" fill="#000"/></marker></defs><g fill="none" stroke="#000" stroke-width="${lw}">`;
@@ -589,7 +601,7 @@
           }
         });
       } else {
-        const pts = []; const pad = 11;
+        const pts = []; const pad = 13;
         items.forEach((t, k) => {
           const parts = splitTop(t, "/"); const code = parts[0].trim(); const vals = parts.slice(1);
           const xx = Xk(k), top = y + pad, bot = y + h - pad;
@@ -598,20 +610,22 @@
             const [a, b] = code.split("D");
             svg += `<line x1="${xx - 2}" y1="${y}" x2="${xx - 2}" y2="${y + h}"/><line x1="${xx + 2}" y1="${y}" x2="${xx + 2}" y2="${y + h}"/>`;
             let vI = 0; let inP = null, outP = null;
-            if (a) { const yy = lev(a); labels += lbl(xx - 4, yy, texToHtml(vals[vI++] || ""), 1, .5); inP = { x: xx - 26, y: yy }; }
-            if (b) { const yy = lev(b); labels += lbl(xx + 4, yy, texToHtml(vals[vI++] || ""), 0, .5); outP = { x: xx + 26, y: yy }; }
+            if (a) { const yy = lev(a), v = vals[vI++] || "", w = lw8(v); labels += lbl(xx - 5, yy, texToHtml(v), 1, .5); inP = { x: xx - 5 - w, y: yy }; }
+            if (b) { const yy = lev(b), v = vals[vI++] || "", w = lw8(v); labels += lbl(xx + 5, yy, texToHtml(v), 0, .5); outP = { x: xx + 5 + w, y: yy }; }
             pts.push({ inP, outP });
           } else if (code === "R" || code === "") pts.push({ skip: true });
           else {
-            const yy = lev(code[0]); labels += lbl(xx, yy, texToHtml(vals[0] || ""));
-            pts.push({ inP: { x: xx, y: yy }, outP: { x: xx, y: yy } });
+            const yy = lev(code[0]), v = vals[0] || "", w = lw8(v); labels += lbl(xx, yy, texToHtml(v));
+            pts.push({ inP: { x: xx - w / 2, y: yy }, outP: { x: xx + w / 2, y: yy } });
           }
         });
         const real = pts.filter(p => !p.skip);
         for (let j = 0; j + 1 < real.length; j++) {
           const A = real[j].outP, B = real[j + 1].inP; if (!A || !B) continue;
-          const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), sh = 14;
-          svg += `<line x1="${(A.x + dx / d * sh).toFixed(1)}" y1="${(A.y + dy / d * sh * .7).toFixed(1)}" x2="${(B.x - dx / d * sh).toFixed(1)}" y2="${(B.y - dy / d * sh * .7).toFixed(1)}" marker-end="url(#tk${id})"/>`;
+          const dir = Math.sign(B.y - A.y), gx = 4, gy = 8;
+          const ax = A.x + gx, ay = A.y + dir * gy, bx = B.x - gx, by = B.y - dir * gy;
+          if (bx - ax < 8) continue;
+          svg += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" marker-end="url(#tk${id})"/>`;
         }
       }
       rowIdx++;
@@ -674,5 +688,5 @@
     return q.da;
   }
 
-  Object.assign(NHD, { MACROS, sideFig, esc, stripComments, readGroup, splitTop, parseKeys, parseBank, texToHtml, tikz, compileExpr, xcolor, rng, hash, shuffle, optCols, renderQuestion, keyOf, MUC, plainLen, findEnd });
+  Object.assign(NHD, { listToTable, MACROS, sideFig, esc, stripComments, readGroup, splitTop, parseKeys, parseBank, texToHtml, tikz, compileExpr, xcolor, rng, hash, shuffle, optCols, renderQuestion, keyOf, MUC, plainLen, findEnd });
 })(window);
