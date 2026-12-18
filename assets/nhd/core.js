@@ -55,16 +55,6 @@
   const NARG = { TN: 5, DS: 2, TLN: 2 };
   const MUC = ["NB", "TH", "VD", "VDC"];
   /* trả {questions, dang:{dkey: tên}, errors, lops:Set} — lopHint: lớp đang chọn (dùng khi mã câu không có tiền tố T10/T11/T12) */
-  /* Bảng tần số ghép nhóm viết dạng liệt kê "$[a;b)$: $n$; …" → đổi thành bảng array (ngân hàng cũ), dùng chung cho web và TeX */
-  function listToTable(t) {
-    const item = "\\$(\\[[^$]*?[)\\]])\\$\\s*:\\s*\\$([^$]*)\\$\\s*[;,]?\\s*";
-    const run = new RegExp("(?:" + item + "){3,}\\.?", "g"), one = new RegExp(item, "g");
-    return t.replace(run, seg => {
-      const g = [...seg.matchAll(one)]; if (g.length < 3) return seg;
-      const n = g.length;
-      return "\n\\begin{center}\n$\\begin{array}{|" + "c|".repeat(n + 1) + "}\\hline\n\\text{Nhóm} & " + g.map(x => x[1]).join(" & ") + "\\\\\\hline\n\\text{Tần số} & " + g.map(x => x[2]).join(" & ") + "\\\\\\hline\n\\end{array}$\n\\end{center}\n";
-    });
-  }
   function parseBank(text, fileName, lopHint) {
     text = text.normalize("NFC").replace(/\r/g, "");
     const mD = text.match(/^%+\s*Dạng\s*:\s*(.+)$/m);
@@ -85,7 +75,7 @@
         for (let k = 0; k < NARG[loai]; k++) { i = skipWs(s, i); const g = readGroup(s, i); if (!g) throw "thiếu nhóm {…} thứ " + (k + 1); args.push(g[0]); i = g[1]; }
         re.lastIndex = i;
         const id = (keys.id || "").trim();
-        const q = { loai, id, muc: String(keys.muc || "").toUpperCase().trim(), loigiai: (keys.loigiai || "").trim(), de: listToTable(args[0].trim()) };
+        const q = { loai, id, muc: String(keys.muc || "").toUpperCase().trim(), loigiai: (keys.loigiai || "").trim(), de: args[0].trim() };
         if (loai === "TN") q.pa = args.slice(1).map(a => a.trim());
         else if (loai === "TLN") q.da = args[1].trim();
         else {
@@ -397,7 +387,6 @@
         }
         if (s.startsWith("--", i) || s.startsWith("-|", i) || s.startsWith("|-", i)) {
           const op = s.slice(i, i + 2); i = skipWs(s, i + 2);
-          if (op === "--" && s.startsWith("plot", i)) continue; /* "-- plot[...]": nối tiếp đường cong vào đường đi (tô miền giữa hai đồ thị) */
           if (s.startsWith("cycle", i)) { i += 5; segs.push(["Z"]); lastSeg = [cur, start]; cur = start; continue; }
           const pre = s[i] === "+" ? (s[i + 1] === "+" ? "++" : "+") : ""; const g = readGroup(s, i + pre.length, "(", ")"); if (!g) throw "thiếu toạ độ sau " + op;
           const P = coord(pre + "(" + g[0] + ")", cur); i = g[1];
@@ -570,9 +559,7 @@
     const rows = splitTop(ini.args[0]).map(r => { const p = r.lastIndexOf("/"); return { t: r.slice(0, p).trim(), h: parseFloat(r.slice(p + 1)) || 1 }; });
     const xs = splitTop(ini.args[1]).map(x => x.trim()); const n = xs.length;
     const C = CM * .82 * (NHD.figScale || 1);
-    const marPx = Math.max(mar * C, 34), espPx = Math.max(esp * C, 84), lgtPx = Math.max(lgt * C, 44);
-    const W = lgtPx + 2 * marPx + espPx * (n - 1), x0 = lgtPx, Xk = k => x0 + marPx + espPx * k;
-    const lw8 = h => Math.max(10, plainLen(h) * 8.6 + 2); /* bề rộng nhãn ước lượng (px) */
+    const W = (lgt + 2 * mar + esp * (n - 1)) * C, x0 = lgt * C, Xk = k => x0 + (mar + esp * k) * C;
     const rh = rows.map(r => Math.max(r.h * C, 26)), ry = []; let acc = 0; rh.forEach(h => { ry.push(acc); acc += h; }); const H = acc;
     const id = ++UID; const lw = 1;
     let svg = `<svg width="${W.toFixed(1)}" height="${H.toFixed(1)}" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}"><defs><marker id="tk${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.6 L10,5 L0,9.4 L2.6,5 z" fill="#000"/></marker></defs><g fill="none" stroke="#000" stroke-width="${lw}">`;
@@ -601,7 +588,7 @@
           }
         });
       } else {
-        const pts = []; const pad = 13;
+        const pts = []; const pad = 11;
         items.forEach((t, k) => {
           const parts = splitTop(t, "/"); const code = parts[0].trim(); const vals = parts.slice(1);
           const xx = Xk(k), top = y + pad, bot = y + h - pad;
@@ -610,23 +597,20 @@
             const [a, b] = code.split("D");
             svg += `<line x1="${xx - 2}" y1="${y}" x2="${xx - 2}" y2="${y + h}"/><line x1="${xx + 2}" y1="${y}" x2="${xx + 2}" y2="${y + h}"/>`;
             let vI = 0; let inP = null, outP = null;
-            if (a) { const yy = lev(a), v = vals[vI++] || "", w = lw8(v); labels += lbl(xx - 5, yy, texToHtml(v), 1, .5); inP = { x: xx - 5 - w / 2, y: yy, hw: w / 2 }; }
-            if (b) { const yy = lev(b), v = vals[vI++] || "", w = lw8(v); labels += lbl(xx + 5, yy, texToHtml(v), 0, .5); outP = { x: xx + 5 + w / 2, y: yy, hw: w / 2 }; }
+            if (a) { const yy = lev(a); labels += lbl(xx - 4, yy, texToHtml(vals[vI++] || ""), 1, .5); inP = { x: xx - 26, y: yy }; }
+            if (b) { const yy = lev(b); labels += lbl(xx + 4, yy, texToHtml(vals[vI++] || ""), 0, .5); outP = { x: xx + 26, y: yy }; }
             pts.push({ inP, outP });
           } else if (code === "R" || code === "") pts.push({ skip: true });
           else {
-            const yy = lev(code[0]), v = vals[0] || "", w = lw8(v); labels += lbl(xx, yy, texToHtml(v));
-            pts.push({ inP: { x: xx, y: yy, hw: w / 2 }, outP: { x: xx, y: yy, hw: w / 2 } });
+            const yy = lev(code[0]); labels += lbl(xx, yy, texToHtml(vals[0] || ""));
+            pts.push({ inP: { x: xx, y: yy }, outP: { x: xx, y: yy } });
           }
         });
         const real = pts.filter(p => !p.skip);
         for (let j = 0; j + 1 < real.length; j++) {
           const A = real[j].outP, B = real[j + 1].inP; if (!A || !B) continue;
-          /* mũi tên đi từ tâm nhãn này đến tâm nhãn kia (nghiêng tự nhiên như tkz-tab), cắt bỏ phần nằm trong khung chữ */
-          const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy); if (L < 1) continue;
-          const cut = (hw, hh) => Math.min(Math.abs(dx) > 1e-6 ? (hw + 5) / Math.abs(dx) : 9, Math.abs(dy) > 1e-6 ? (hh + 4) / Math.abs(dy) : 9);
-          const t1 = cut(A.hw, 9), t2 = cut(B.hw, 9); if (t1 + t2 >= .85) continue;
-          svg += `<line x1="${(A.x + dx * t1).toFixed(1)}" y1="${(A.y + dy * t1).toFixed(1)}" x2="${(B.x - dx * t2).toFixed(1)}" y2="${(B.y - dy * t2).toFixed(1)}" marker-end="url(#tk${id})"/>`;
+          const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), sh = 14;
+          svg += `<line x1="${(A.x + dx / d * sh).toFixed(1)}" y1="${(A.y + dy / d * sh * .7).toFixed(1)}" x2="${(B.x - dx / d * sh).toFixed(1)}" y2="${(B.y - dy / d * sh * .7).toFixed(1)}" marker-end="url(#tk${id})"/>`;
         }
       }
       rowIdx++;
@@ -663,20 +647,18 @@
   }
   /* hiển thị một câu: item = {q, order} ; mode "exam" | "key" (có đáp án) ; opts.sol: kèm lời giải; opts.n: số câu */
   function renderQuestion(item, n, mode, opts = {}) {
-    const { q, order } = item; if (q.de && !q._lt) { q.de = listToTable(q.de); q._lt = 1; } /* ngân hàng đã nạp từ trước vẫn đổi liệt kê → bảng */
+    const { q, order } = item;
     let side = opts.side === false ? null : sideFig(q);
     if (!side && opts.hinh && G.HinhTuDong && !/tikzpicture|includegraphics/.test(q.de || "")) { const f = HinhTuDong.svg(q.de); if (f) side = { figHtml: f, rest: q.de, tuDong: true }; }
     let h = `<div class="q" data-k="${esc(q.k || q.id)}">`;
     if (opts.swap != null && opts.swap !== false) h += `<button class="swap noprint" data-swap="${opts.swap}" title="Thay bằng câu khác cùng dạng, cùng mức độ">⟳ Đổi câu</button>`;
     if (opts.meta) h += `<div class="meta"><span class="lv"><i class="${q.muc}">${q.muc}</i></span><span>${esc(q.id)}</span></div>`;
-    const hd = NHD.kieu === "hd";
-    let body = `<span class="qh">Câu ${n}${hd ? "" : "."}</span>${hd ? " " : ""}${texToHtml(side ? side.rest : q.de)}`;
+    let body = `<span class="qh">Câu ${n}.</span>${texToHtml(side ? side.rest : q.de)}`;
     if (q.loai === "TN") {
       let cols = optCols(q.pa); if (side) cols = cols === 4 ? 2 : 1;
       body += `<div class="opts c${cols}">` + order.map((j, i) => `<div class="opt${mode === "key" && j === 0 ? " right" : ""}"><b>${"ABCD"[i]}.</b>${texToHtml(q.pa[j])}</div>`).join("") + "</div>";
     } else if (q.loai === "DS") {
-      if (hd) body += `<table class="dstb"><tr><th>Mệnh đề</th><th>Đúng</th><th>Sai</th></tr>` + order.map((j, i) => { const on = mode === "key" ? (q.y[j].d ? 1 : 0) : -1; return `<tr><td><b>${"abcd"[i]})</b> ${texToHtml(q.y[j].t)}</td><td><i class="oc${on === 1 ? " on" : ""}"></i></td><td><i class="oc${on === 0 ? " on" : ""}"></i></td></tr>`; }).join("") + "</table>";
-      else body += order.map((j, i) => `<div class="ds-row"><b>${"abcd"[i]})</b><span>${texToHtml(q.y[j].t)}${mode === "key" ? ` <span class="ans">(${q.y[j].d ? "Đúng" : "Sai"})</span>` : ""}</span></div>`).join("");
+      body += order.map((j, i) => `<div class="ds-row"><b>${"abcd"[i]})</b><span>${texToHtml(q.y[j].t)}${mode === "key" ? ` <span class="ans">(${q.y[j].d ? "Đúng" : "Sai"})</span>` : ""}</span></div>`).join("");
     } else if (mode === "key") body += `<div>Đáp số: <span class="ans">${texToHtml(q.da)}</span></div>`;
     h += side ? `<div class="qside"><div>${body}</div><div class="qf">${side.figHtml}</div></div>` : body;
     if (opts.sol && q.loigiai) h += `<div class="sol"><span class="lb">Lời giải.</span> ${texToHtml(q.loigiai)}</div>`;
@@ -689,5 +671,5 @@
     return q.da;
   }
 
-  Object.assign(NHD, { listToTable, MACROS, sideFig, esc, stripComments, readGroup, splitTop, parseKeys, parseBank, texToHtml, tikz, compileExpr, xcolor, rng, hash, shuffle, optCols, renderQuestion, keyOf, MUC, plainLen, findEnd });
+  Object.assign(NHD, { MACROS, sideFig, esc, stripComments, readGroup, splitTop, parseKeys, parseBank, texToHtml, tikz, compileExpr, xcolor, rng, hash, shuffle, optCols, renderQuestion, keyOf, MUC, plainLen, findEnd });
 })(window);

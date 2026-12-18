@@ -331,6 +331,7 @@
   async function xuatWord(btn) {
     if (!KQ) return; const cu = btn.textContent; btn.textContent = "⏳ Đang tạo Word…"; btn.disabled = true;
     try {
+      await napThuVien("assets/lib/html2canvas.min.js");   // chỉ cần khi có hình TikZ trong đề
       const z = new JSZip(); const goc = KQ.ts10 ? "De_TS10_TPHCM" : `De_Toan${S.khoi}_${tenTep(KQ.M.ki)}`;
       const lam = async (html, ten, opt) => { const host = document.createElement("div"); host.className = "giay xuat"; host.style.cssText = "position:fixed;left:-10000px;top:0;width:760px"; host.innerHTML = html; document.body.appendChild(host); try { z.file(ten, await Docx.fromHtml(host, Object.assign({ size: 12, font: "Times New Roman", margins: { top: 1.5, bottom: 1.5, left: 2, right: 1.5 } }, opt || {}))); } finally { host.remove(); } };
       for (const V of KQ.ma) await lam(deHTML(V).replace(/<button[^>]*>.*?<\/button>|<span class="nguon">.*?<\/span>/g, ""), `${goc}_Ma${V.ma}.docx`);

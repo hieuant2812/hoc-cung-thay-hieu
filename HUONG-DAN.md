@@ -195,8 +195,7 @@ Mười trò chơi chiếu lên màn hình cho cả lớp cùng tham gia, câu h
   - Đã sửa lỗi **mất dấu vectơ, dấu căn** khi chiếu (do quy tắc hiển thị hình TikZ đè lên công thức).
   - **✏️ Ghi bảng — viết trực tiếp lên câu đang chiếu** (nút ở góc dưới trái), khỏi phải chụp màn hình rồi dán sang app ghi chú:
     - Dùng chuột, ngón tay hoặc Apple Pencil. Khi đã dùng bút, ngón tay sẽ dùng để cuộn trang.
-    - Có bút 6 màu, 3 độ dày, bút dạ quang, tia laser tự mờ, tẩy từng nét, hoàn tác, xoá trang, ẩn/hiện nét.
-    - **Dụng cụ:** thước thẳng có vạch cm, thước đo độ và compa đặt thẳng lên câu đang chiếu (xem mục 4d1).
+    - Có bút 6 màu, 3 độ dày, bút dạ quang, thước kẻ đoạn thẳng (tự hít góc 15°), tia laser tự mờ, tẩy từng nét, hoàn tác, xoá trang, ẩn/hiện nét.
     - **Bảng trắng** (có lưới ô vuông) để nháp, và nút 📷 lưu ảnh câu hỏi kèm nét viết.
     - Nét vẽ gắn với từng câu: chuyển câu rồi quay lại vẫn còn; đổi cỡ chữ hay cuộn thì nét đi theo nội dung.
     - Phím tắt: B bút, H dạ quang, R thước, K laser, E tẩy, W bảng trắng, X xoá trang, Ctrl/⌘+Z hoàn tác, Esc tắt bút.
@@ -217,29 +216,6 @@ Mười trò chơi chiếu lên màn hình cho cả lớp cùng tham gia, câu h
 - **Liên kết với mô phỏng**:
   - Mỗi thẻ mô phỏng (Toán, Lí, Hoá lớp 10–12) có nút “🎯 Chiếu 5 câu luyện tập”, lấy câu từ các dạng liên quan.
   - Cây ngân hàng ở trang Ra đề hiện các mô phỏng của từng chương.
-
-## 4d1. Thước thẳng, thước đo độ, compa và trang Bảng vẽ (`bangve.html`)
-
-Thước và compa là **dụng cụ của bút ghi bảng**, giống phần cây viết trong app Ghi chú: bật **✏️ Ghi bảng** là thanh bút có thêm 4 nút thước thẳng, thước đo độ, compa và **•A** đặt điểm. Dụng cụ dùng được ở mọi trang có bút (Trên lớp, Trò chơi, Bảng vẽ).
-
-- **Cầm nắm chung:** kéo thân dụng cụ để dời, kéo núm ↻ để xoay (trên máy cảm ứng: hai ngón tay để xoay thước), bấm × để cất. Đầu dụng cụ tự **hít** vào điểm, đầu đoạn thẳng và giao điểm có sẵn (tắt bằng nút **Hít**).
-- **Thước thẳng:** đặt bút sát mép có vạch rồi kéo dọc mép là ra nét thẳng. Chọn **Đoạn / Tia / Đường**. Nút **Vạch** ẩn vạch chia để thành thước thẳng không chia khi dạy dựng hình.
-- **Thước đo độ:** tâm thước hít vào đỉnh góc; xoay núm cho vạch 0 trùng một cạnh; kéo **kim đỏ** tới cạnh kia, kính lúp phóng to vạch chia, ô số hiện cả vòng trong (đỏ) và vòng ngoài (xanh). Chạm vào vạch chia để chấm một điểm tại đó; **⟶ Kẻ theo kim** kẻ tia từ tâm theo kim. Nút **Số đo** ẩn số để hỏi học sinh.
-- **Compa:** kéo chân kim để cắm (hít vào điểm), kéo đầu chì để mở khẩu độ (bán kính hiện bằng cm, kéo đầu chì tới một điểm là lấy khẩu độ theo đoạn có sẵn), kéo **núm ↻ trên đỉnh** quanh kim để vẽ cung; quay đủ vòng hoặc bấm **◯ Cả vòng** là ra đường tròn. Nhấc compa sang chỗ khác vẫn giữ khẩu độ; **🔒 Khẩu độ** để khoá hẳn. **Compa luôn để lại tâm**: một điểm có tên O, O₁, O₂… (trừ khi kim cắm đúng vào điểm đã có).
-- **Điểm và tên:** nút **•A**, chạm chỗ trống hoặc giao điểm để đặt điểm (tự đặt tên A, B, C…); chạm vào điểm đã có để đổi tên. Nút **Tên** ẩn/hiện tên điểm.
-- Phím tắt khi bút đang bật: **R** thước thẳng, **G** thước đo độ, **C** compa, **P** đặt điểm.
-
-**Trang Bảng vẽ** (menu Giáo viên → 📐 Bảng vẽ) là bảng trắng có lưới ô 1 cm, bút bật sẵn, có các bài tự chấm:
-
-| Bài | Học sinh làm | Máy chấm |
-|---|---|---|
-| Đo góc (Toán 6) | 10 góc ngẫu nhiên, đặt thước đo độ rồi nhập số đo | Đúng nếu lệch ≤ 1°; báo riêng lỗi đọc nhầm vòng số |
-| Vẽ góc cho trước số đo (Toán 6) | Vẽ tia Oy để góc xOy bằng số đo cho trước | Tia từ O, lệch ≤ 1,2° |
-| Trung trực, phân giác (ôn lớp 7, dùng ở Toán 9) | Dựng bằng compa và thước | Đúng vị trí và có dùng compa |
-| Đường tròn ngoại tiếp, nội tiếp tam giác (Toán 9) | Dựng tâm rồi vẽ đường tròn | Tâm và bán kính đúng (sai số 4 px) |
-| Lục giác đều nội tiếp (Toán 9) | Đặt đỉnh bằng compa, nối bằng thước | Đủ 6 cạnh |
-
-Bấm **📱 Giao cho lớp** để hiện mã QR; học sinh quét là mở đúng bài trên điện thoại. Làm xong, màn hình học sinh hiện họ tên, kết quả, giờ làm và một **mã kiểm tra** để chụp màn hình gửi thầy (chưa tự gửi điểm về máy thầy).
 
 ## 4e. Tự học (`luyentap.html`)
 - **Học sinh**:
@@ -429,10 +405,9 @@ python3 maychu.py
 - **Tự học → 📕 Sổ lỗi sai**: câu làm sai được hỏi lại sau 1 → 3 → 7 ngày; đúng cả 3 lần thì rời sổ. Lưu trên máy học sinh.
 - **Chuyên đề 10, 11**: thêm 27 mục kiến thức có ví dụ, lời giải từng bước; 15 hình minh hoạ (`G.HINH.CD10`, `G.HINH.CD11` trong `data/hinhve-bai.js`). Tên bài Chuyên đề 11 Bài 4–5, Chuyên đề 12 Bài 1–2 theo đúng SGK KNTT.
 
-## Gói 21 — Hình ngân hàng đề biên dịch sẵn thành SVG (2026.11.23)
-- 4.104 hình TikZ của ngân hàng Toán 12 (bản 144 dạng và bản cũ) và Toán 11 (bản cũ) đã biên dịch bằng XeLaTeX → SVG, giống hệt bản in (kể cả \clip, plot, tkz-tab).
-- Lưu ở `data/hinhnh/` thành 62 gói `.json` (mỗi gói ≤ 100 hình của một dạng) và `chi-muc.json` (mã hình → gói).
-- `assets/nhd/core.js` gắn mã băm cho mỗi hình; trang tự tải gói cần thiết và thay hình vẽ nhanh bằng ảnh SVG. Không có mạng/chưa có gói thì vẫn hiện hình vẽ nhanh như trước.
-- Áp dụng cho mọi trang dùng ngân hàng: Ra đề, Tự học, Trên lớp, Trò chơi, Phân tích…
-- Toán 10 (bản TRON_BO_v2) không có hình TikZ nên không cần biên dịch.
-- Khi có ngân hàng mới (ví dụ Toán 11 bản mới): gửi zip để biên dịch thêm; tên gói theo nội dung nên máy học sinh tự lấy bản mới.
+## Gói 21 — Beamer thật trên web (18/12/2026)
+- **beamer.html** nay là *thư viện Beamer PDF* của thầy: Toán 10 (27 bài + 11 chuyên đề), Toán 11 (33 bài + tổng hợp chương IV + 15 chuyên đề), Toán 12 (19 bài + 10 chuyên đề). Chọn lớp → học kì/chuyên đề → **▶ Chiếu** (mở khung chiếu, nút ⛶ toàn màn hình, ◀ ▶ đổi bài). iPad/iPhone mở tab mới.
+- PDF nằm ở `beamer/toan10|toan11|toan12/` (tên ASCII: `b01.pdf`, `cd1-b01.pdf`, `cd1-bt.pdf`); danh mục ở `data/beamer-pdf.js` (tự sinh bằng `taobeamer_pdf.py` từ Excel "Chuẩn hoá tài liệu").
+- Mỗi lần thầy soạn lại Beamer: cập nhật Excel (cột đường dẫn PDF) rồi chạy lại `python3 -I taobeamer_pdf.py`, đổi `phienBan` trong config.js, đăng lại thư mục `beamer/` và `data/beamer-pdf.js`.
+- Bộ tạo slide tự động cũ chuyển sang `beamer-cu.html` (không còn trong menu).
+- `sw.js`: không lưu đệm file .pdf (tránh đầy bộ nhớ máy học sinh, xem PDF nhanh và đúng bản mới).
