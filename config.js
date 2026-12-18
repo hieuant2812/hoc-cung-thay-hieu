@@ -14,7 +14,7 @@ window.SITE = {
 
   /* Kết nối học sinh – giáo viên: dán URL ứng dụng web Apps Script (đuôi /exec) vào đây.
      Để trống thì web vẫn chạy, kết quả học sinh chỉ lưu trên máy của em đó. Xem trang lophoc.html. */
-  lopHoc: { url: "" },
+  lopHoc: { url: "https://script.google.com/macros/s/AKfycbyNUNV3AfluOXgWvZ7IxXUUApH1KwtghaoS-zbFhI1hVWqo2K3aoc4lgArX7HLECbPg/exec" },
 
   /* Trò chơi thi qua Internet (giống Kahoot): mặc định dùng máy chủ trung gian MQTT công cộng, không cần cài đặt.
      Nếu wifi trường chặn, có thể thay danh sách máy chủ wss:// khác ở đây (để trống = dùng mặc định). */
