@@ -28,7 +28,12 @@
 .bp-bar .tt{flex:1;min-width:160px;font:700 15px var(--font-b,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bp-bar button,.bp-bar a{border:0;border-radius:9px;background:#2E5A4C;color:#fff;padding:8px 12px;font:600 14px var(--font-b,inherit);cursor:pointer;text-decoration:none}
 .bp-bar .x{background:#C0504D}
-.bp-modal iframe{flex:1;border:0;width:100%;background:#fff}
+.bp-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#0b1511;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.bp-stage canvas{background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.5)}
+.bp-stage .ms{position:absolute;color:#cfe;font:600 16px var(--font-b,inherit)}
+.bp-pg{display:flex;gap:6px;align-items:center;color:#fff;font:600 14px var(--font-b,inherit)}
+.bp-pg input{width:62px;padding:6px;border-radius:8px;border:0;text-align:center;font:inherit}
+.bp-bar.an{display:none}.bp-bar.an+.bp-hint{display:none}
 .bp-hint{font-size:12.5px;color:#cfe;padding:4px 12px 6px;background:#1C3B32}
 .bp-empty{padding:30px;text-align:center;color:#667}
 </style>
@@ -46,15 +51,17 @@
 </main>
 <footer id="foot"></footer>
 <div class="bp-modal" id="md" role="dialog" aria-modal="true">
-  <div class="bp-bar">
+  <div class="bp-bar" id="bar">
     <span class="tt" id="mdTen"></span>
-    <button id="mdTruoc" title="Bài trước">◀ Bài trước</button><button id="mdSau" title="Bài sau">Bài sau ▶</button>
-    <button id="mdFs">⛶ Toàn màn hình</button><a id="mdTab" target="_blank" rel="noopener">Mở tab mới</a><a id="mdTai" download>⬇ PDF</a>
+    <button id="mdTruoc" title="Bài trước">⏮ Bài trước</button><button id="mdSau" title="Bài sau">Bài sau ⏭</button>
+    <span class="bp-pg"><button id="pgT" title="Slide trước (←)">◀</button><input id="pgIn" inputmode="numeric" aria-label="Số trang"><span id="pgTong"></span><button id="pgS" title="Slide sau (→)">▶</button></span>
+    <button id="mdFs">⛶ Toàn màn hình</button><button id="mdAn" title="Ẩn thanh công cụ (phím H)">▭ Ẩn thanh</button><a id="mdTai" download>⬇ PDF</a>
     <button class="x" id="mdDong">✕ Đóng</button>
   </div>
-  <div class="bp-hint">Bấm vào trang chiếu một lần, rồi dùng phím ← → (hoặc PageUp/PageDown) để chuyển slide. Mỗi lời giải hiện từng dòng nên bài có nhiều trang hơn số slide.</div>
-  <iframe id="fr" title="Bản trình chiếu"></iframe>
+  <div class="bp-hint">← → / PageUp PageDown / Space: chuyển slide · chạm hai bên hoặc vuốt ngang trên iPad · H: ẩn/hiện thanh · F: toàn màn hình · Esc: đóng. Lời giải hiện từng dòng nên bài có nhiều trang hơn số slide.</div>
+  <div class="bp-stage" id="st"><canvas id="cv"></canvas><div class="ms" id="ms"></div></div>
 </div>
+<script src="assets/lib/pdf.min.js"></script>
 <script src="data/beamer-pdf.js"></script>
 <script>
 (function(){
@@ -62,8 +69,7 @@
   const $=id=>document.getElementById(id), D=window.BEAMER_PDF||{};
   const HK={HK1:"Học kì 1",HK2:"Học kì 2",CD:"Chuyên đề học tập"};
   const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-  const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   let lop=ls.get("bp-lop")||"11", hk=ls.get("bp-hk")||"HK1", hien=[], cur=-1;
   const m=(location.hash||"").match(/^#(\d+)-(\w+)-(.+)$/); if(m&&D[m[1]]){lop=m[1];hk=m[2];}
   if(!D[lop])lop=Object.keys(D)[0]; if(!D[lop]||!D[lop][hk])hk="HK1";
@@ -81,23 +87,71 @@
     });
     $("ds").innerHTML=h||'<div class="bp-empty">Không có bài nào khớp.</div>'; $("tk").textContent=dem+" bài";
   }
-  function mo(i){
-    const it=hien[i]; if(!it)return; cur=i; ls.set("bp-last",it.b.f);
-    const url=it.b.f+"#view=FitH&navpanes=0&pagemode=none";
-    if(ios){window.open(it.b.f,"_blank");return;}
-    $("mdTen").textContent="Toán "+lop+" · "+nhan(it.g,it.b)+(it.b.so==="TH"||it.b.so==="BT"?" · ":" · ")+it.b.ten;
-    $("mdTab").href=it.b.f; $("mdTai").href=it.b.f; $("fr").src=url; $("md").classList.add("open");
-    $("mdTruoc").disabled=i<=0; $("mdSau").disabled=i>=hien.length-1;
-    history.replaceState(null,"","#"+lop+"-"+hk+"-"+(it.b.so)); setTimeout(()=>{try{$("fr").focus()}catch(e){}},300);
+  /* ====== bộ xem PDF từng slide (PDF.js) ====== */
+  const P=window.pdfjsLib; if(P)P.GlobalWorkerOptions.workerSrc="assets/lib/pdf.worker.min.js";
+  let doc=null,pg=1,tong=0,want=1,busy=false,tok=0,tenf="";
+  const off=document.createElement("canvas");
+  async function ve1(){
+    if(busy||!doc)return; busy=true; const my=tok;
+    try{
+      while(my===tok){
+        const n=want, p=await doc.getPage(n), st=$("st"), v=p.getViewport({scale:1});
+        const s=Math.min(st.clientWidth/v.width,st.clientHeight/v.height), r=s*Math.min(window.devicePixelRatio||1,2), vp=p.getViewport({scale:r});
+        off.width=Math.round(vp.width); off.height=Math.round(vp.height);
+        await p.render({canvasContext:off.getContext("2d"),viewport:vp}).promise;
+        if(my!==tok)break;
+        const c=$("cv"); c.width=off.width; c.height=off.height; c.style.width=(v.width*s)+"px"; c.style.height=(v.height*s)+"px";
+        c.getContext("2d").drawImage(off,0,0); pg=n; $("ms").textContent="";
+        $("pgIn").value=pg; ls.set("bp-pg-"+tenf,String(pg));
+        if(want===n){ if(n<tong)doc.getPage(n+1).catch(()=>{}); break; }
+      }
+    }catch(e){ if(my===tok)$("ms").textContent="Không mở được trang này. Kiểm tra mạng rồi thử lại."; }
+    busy=false;
   }
-  function dong(){ if(document.fullscreenElement)document.exitFullscreen(); $("md").classList.remove("open"); $("fr").src="about:blank"; history.replaceState(null,"","#"); ve(); }
+  function den(n){ if(!doc)return; want=Math.max(1,Math.min(tong,Math.round(+n)||1)); ve1(); }
+  function mo(i){
+    const it=hien[i]; if(!it)return; cur=i; ls.set("bp-last",it.b.f); tenf=it.b.f;
+    $("mdTen").textContent="Toán "+lop+" · "+nhan(it.g,it.b)+" · "+it.b.ten;
+    $("mdTai").href=it.b.f; $("md").classList.add("open");
+    $("mdTruoc").disabled=i<=0; $("mdSau").disabled=i>=hien.length-1;
+    history.replaceState(null,"","#"+lop+"-"+hk+"-"+(it.b.so));
+    doc=null; tok++; busy=false; $("cv").width=1; $("cv").height=1; $("cv").style.width=$("cv").style.height="0px"; $("pgIn").value=""; $("pgTong").textContent="";
+    if(!P){ $("ms").textContent="Chưa nạp được bộ xem PDF. Bấm ⬇ PDF để tải về."; return; }
+    $("ms").textContent="Đang tải bài giảng…"; const my=tok;
+    P.getDocument({url:it.b.f}).promise.then(d=>{ if(my!==tok)return; doc=d; tong=d.numPages; $("pgTong").textContent="/ "+tong;
+      want=Math.max(1,Math.min(tong,+(ls.get("bp-pg-"+tenf)||1))); ve1(); }).catch(()=>{ if(my===tok)$("ms").textContent="Không tải được file. Kiểm tra mạng rồi thử lại."; });
+  }
+  function dong(){ if(document.fullscreenElement)document.exitFullscreen(); tok++; doc=null; $("md").classList.remove("open"); $("bar").classList.remove("an"); history.replaceState(null,"","#"); ve(); }
+  function fs(){ const m=$("md"); if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document); else { const f=m.requestFullscreen||m.webkitRequestFullscreen; if(f)f.call(m); } }
+  function an(){ $("bar").classList.toggle("an"); setTimeout(ve1,50); }
+  $("pgT").onclick=()=>den(want-1); $("pgS").onclick=()=>den(want+1);
+  $("pgIn").onchange=()=>den($("pgIn").value); $("pgIn").onfocus=function(){this.select()};
+  $("mdAn").onclick=an;
+  /* chạm hai bên / vuốt */
+  let x0=0,y0=0,t0=0;
+  $("st").addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY;t0=Date.now();});
+  $("st").addEventListener("pointerup",e=>{ const dx=e.clientX-x0, dy=e.clientY-y0, w=$("st").clientWidth;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3){ den(want+(dx<0?1:-1)); }
+    else if(Math.abs(dx)<12&&Math.abs(dy)<12&&Date.now()-t0<500){ if(e.clientX<w*0.3)den(want-1); else if(e.clientX>w*0.7)den(want+1); }
+  });
+  window.addEventListener("resize",()=>{ if($("md").classList.contains("open"))ve1(); });
+  document.addEventListener("fullscreenchange",()=>setTimeout(ve1,150));
+  document.addEventListener("keydown",e=>{
+    if(!$("md").classList.contains("open"))return; if(e.target&&e.target.id==="pgIn"&&e.key!=="Escape")return;
+    const k=e.key; let ok=true;
+    if(k==="ArrowRight"||k==="PageDown"||k===" "||k==="ArrowDown"||k==="Enter")den(want+1);
+    else if(k==="ArrowLeft"||k==="PageUp"||k==="ArrowUp"||k==="Backspace")den(want-1);
+    else if(k==="Home")den(1); else if(k==="End")den(tong);
+    else if(k==="h"||k==="H")an(); else if(k==="f"||k==="F")fs();
+    else if(k==="Escape"){ if(!document.fullscreenElement)dong(); }
+    else ok=false;
+    if(ok)e.preventDefault();
+  });
   $("tLop").onclick=e=>{const b=e.target.closest("button");if(!b)return;lop=b.dataset.l;ls.set("bp-lop",lop);if(!D[lop][hk])hk="HK1";tabs();ve();};
   $("tHk").onclick=e=>{const b=e.target.closest("button");if(!b)return;hk=b.dataset.h;ls.set("bp-hk",hk);tabs();ve();};
   $("ds").onclick=e=>{const b=e.target.closest(".go");if(b)mo(+b.dataset.i);};
   $("loc").oninput=ve;
-  $("mdDong").onclick=dong; $("mdTruoc").onclick=()=>mo(cur-1); $("mdSau").onclick=()=>mo(cur+1);
-  $("mdFs").onclick=()=>{ if(document.fullscreenElement)document.exitFullscreen(); else $("md").requestFullscreen&&$("md").requestFullscreen().catch(()=>{}); };
-  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("md").classList.contains("open")&&!document.fullscreenElement)dong(); });
+  $("mdDong").onclick=dong; $("mdTruoc").onclick=()=>mo(cur-1); $("mdSau").onclick=()=>mo(cur+1); $("mdFs").onclick=fs;
   tabs(); ve();
   if(m){const i=hien.findIndex(x=>String(x.b.so)===m[3]); if(i>=0)mo(i);}
 })();
