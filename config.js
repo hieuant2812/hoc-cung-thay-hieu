@@ -7,7 +7,7 @@ window.SITE = {
   truong: "Trường THPT An Nhơn Tây",
   chanTrang: "Phát triển bởi Thầy Hiếu - GV Toán Trường THPT An Nhơn Tây - TP.HCM",
   namBatDau: 2026,
-  phienBan: "2026.12.18c",   // đổi số này mỗi lần đăng bản mới → máy học sinh tự cập nhật bộ đệm
+  phienBan: "2026.12.18d",   // đổi số này mỗi lần đăng bản mới → máy học sinh tự cập nhật bộ đệm
 
   /* Địa chỉ web công khai — dùng để tạo mã QR cho học sinh vào trò chơi qua Internet */
   diaChiWeb: "https://hieuant2812.github.io/hoc-cung-thay-hieu/",
@@ -22,6 +22,11 @@ window.SITE = {
   /* Trò chơi thi qua Internet (giống Kahoot): mặc định dùng máy chủ trung gian MQTT công cộng, không cần cài đặt.
      Nếu wifi trường chặn, có thể thay danh sách máy chủ wss:// khác ở đây (để trống = dùng mặc định). */
   troChoi: { mayChu: [] },
+
+  /* Chuỗi học mỗi ngày và khôi phục chuỗi (trang Tự học).
+     mucTieuNgay: số câu ĐÚNG khác nhau mỗi ngày để giữ chuỗi · heSo: khôi phục cần làm đúng heSo × mucTieuNgay câu trong ngày hôm sau
+     toiDaThang: số lượt khôi phục tối đa mỗi tháng · chuoiToiThieu: chuỗi trước đó phải dài ít nhất bấy nhiêu ngày */
+  chuoi: { mucTieuNgay: 10, heSo: 2, toiDaThang: 3, chuoiToiThieu: 3 },
 
   /* Giá trị điền sẵn ở bước "Thông tin đề" (thầy vẫn sửa được trên trang) */
   de: {

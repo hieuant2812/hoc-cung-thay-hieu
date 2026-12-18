@@ -85,6 +85,8 @@
     b.querySelector("button").onclick = () => { localStorage.setItem("hcth-an-nhac-cai", "1"); b.remove(); };
     document.body.appendChild(b);
   }
-  function init() { header(); footer(); pwa(); nhacCai(); }
+  function init() { header(); footer(); pwa(); nhacCai();
+    if ((document.body.dataset.page || "") === "luyentap") napThuVien("assets/chuoi.js").catch(() => {});   // chuỗi học + khôi phục chuỗi
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
